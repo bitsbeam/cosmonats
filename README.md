@@ -54,9 +54,14 @@ bundle exec cosmo -C config/cosmo.yml -c 20 streams # Streams only
 
 ## 🛰️ Mission control
 
-Built-in web UI: live metrics, retries, dead jobs, pausing streams, crons and batches.
+Built-in web UI: live metrics, retries, dead jobs, pausing streams, crons and batches. Shown with simulated data.
+
+<details>
+<summary><picture><img src=".github/web-ui.png" width="100%" alt="Watch the Cosmonats web UI demo"></picture></summary>
 
 https://github.com/user-attachments/assets/eb10e8e3-dd3a-40f9-8224-53f4055df987
+
+</details>
 
 
 ## 📖 [Documentation](https://cosmonats.bitsbeam.com/docs/introduction)
