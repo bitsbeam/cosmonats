@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Most web UI pages answered 500 when the server ran without a UTF-8 locale, such as `LANG=C`; views are now always read as UTF-8
 - The web UI reported NATS as unreachable for 10s whenever a page read a stream that doesn't exist; it now checks the
   server answers before saying so
 - Every firing of a cron ran with its template's jid; each firing now gets a jid of its own

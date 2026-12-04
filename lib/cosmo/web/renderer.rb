@@ -16,7 +16,7 @@ module Cosmo
       def self.template(path)
         @lock.synchronize do
           @templates[path] ||= "template#{@templates.size}".tap do |name|
-            source = File.read(File.join(VIEWS_ROOT, "#{path}.erb"))
+            source = File.read(File.join(VIEWS_ROOT, "#{path}.erb"), encoding: Encoding::UTF_8)
             ERB.new(source, trim_mode: "-").def_method(Context, name, "#{path}.erb")
           end
         end
