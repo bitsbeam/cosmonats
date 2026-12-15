@@ -46,8 +46,30 @@ module Cosmo
 
         e = Entry.new(class_name: class_name, stream: stream, expression: schedule,
                       args: args, timezone: timezone, name: name)
-        client.publish(e.schedule_subject, e.job_payload, stream: STREAM, header: e.headers, schedule: e.schedule)
+        publish(e)
         build_from_nats(e.schedule_subject)
+      end
+
+      # Make NATS hold exactly the given schedules: upsert each one, then purge every other deployed schedule,
+      # such as one whose stream or name changed or one dropped from the config.
+      # @param schedules [Hash{Symbol, String => Hash}] schedule name => its +class+, +stream+, +schedule+, +args+ and
+      #   +timezone+, as +setup.cron+ holds them
+      # @return [Array<String>] subjects of the schedules that were purged
+      # @raise [SchedulingDisabledError] when scheduling is turned off
+      def sync!(schedules)
+        raise SchedulingDisabledError unless Config.scheduled.enabled
+
+        wanted = schedules.map do |name, config|
+          config = config.transform_keys(&:to_sym)
+          e = Entry.new(class_name: config[:class], stream: config[:stream], expression: config[:schedule],
+                        args: config.fetch(:args, []), timezone: config[:timezone], name: name)
+          publish(e)
+          e.schedule_subject
+        end
+
+        stale = deployed_subjects - wanted
+        stale.each { delete!(_1) }
+        stale
       end
 
       # Purge the schedule message from NATS (stops future firings).
@@ -90,10 +112,21 @@ module Cosmo
         @client ||= Client.instance
       end
 
-      def schedules
+      def publish(entry)
+        client.publish(entry.schedule_subject, entry.job_payload, stream: STREAM, header: entry.headers, schedule: entry.schedule)
+      end
+
+      def deployed
         client.last_messages(STREAM, ["#{Entry::SUBJECT_PREFIX}.>"])
-              .filter_map { |subject, msg| build(subject, msg.header, msg.data) }
-              .sort_by { [_1[:stream].to_s, _1[:class].to_s, _1[:name].to_s] }
+      end
+
+      def deployed_subjects
+        deployed.keys
+      end
+
+      def schedules
+        deployed.filter_map { |subject, msg| build(subject, msg.header, msg.data) }
+                .sort_by { [_1[:stream].to_s, _1[:class].to_s, _1[:name].to_s] }
       end
 
       def build_from_nats(subject)

@@ -109,8 +109,27 @@ RSpec.describe Cosmo::CLI do
         end
 
         it "does not sync cron schedules" do
-          expect(Cosmo::API::Cron.instance).not_to receive(:upsert!)
+          expect(Cosmo::API::Cron.instance).not_to receive(:sync!)
           expect { cli.run }.to output(anything).to_stdout
+        end
+      end
+
+      context "with cron schedules" do
+        let(:schedules) { { daily: { class: "MyJob", schedule: "0 0 * * *", stream: "default" } } }
+
+        before do
+          allow(Cosmo::Config).to receive(:dig).with(:setup, :cron).and_return(schedules)
+          allow(Cosmo::API::Cron.instance).to receive(:sync!).with(schedules).and_return(%w[cosmo.cron.low.my_job.daily])
+        end
+
+        it "prints each removed schedule and the sync summary" do
+          expect { cli.run }.to output(
+            "Stream is ready: default, low\nStream is ready: events\n" \
+            "Service streams are ready: scheduled, dead\n" \
+            "Removed cron schedule: cosmo.cron.low.my_job.daily\n" \
+            "Cron sync complete: 1 schedule(s) registered, 1 removed\n" \
+            "Cosmo streams and cron schedules set up successfully.\n"
+          ).to_stdout
         end
       end
 

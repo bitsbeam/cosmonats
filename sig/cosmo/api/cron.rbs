@@ -17,6 +17,8 @@ module Cosmo
                     ?timezone: ::String?,
                     ?name: (::String | ::Symbol)?) -> Hash[Symbol, untyped]?
 
+      def sync!: (Hash[::Symbol | ::String, Hash[::Symbol | ::String, untyped]] schedules) -> ::Array[::String]
+
       def delete!: (::String subject) -> void
 
       def run_now!: (::String schedule_subject) -> void
@@ -24,6 +26,9 @@ module Cosmo
       private
 
       def client: () -> Client
+      def publish: (Entry entry) -> untyped
+      def deployed: () -> Hash[::String, untyped]
+      def deployed_subjects: () -> ::Array[::String]
       def schedules: () -> ::Array[Hash[Symbol, untyped]]
       def build_from_nats: (::String subject) -> Hash[Symbol, untyped]?
       def build: (::String subject, Hash[::String, ::String]? headers, ::String data) -> Hash[Symbol, untyped]?
