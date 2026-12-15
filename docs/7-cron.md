@@ -33,6 +33,9 @@ Like `consumers.jobs`, `setup.cron` can be a list of groups (`- daily_report: {.
 They are flattened on load, so a name may appear in one group only.
 
 `cosmo -C config/cosmo.yml -S` syncs it — whatever's in the file is exactly what ends up scheduled in NATS, same as streams.
+It adds new schedules, updates changed ones in place, and removes every schedule NATS holds that the file doesn't list,
+including the old copy of one whose `stream` or name changed, since that moves it to a new subject. Without a
+`setup.cron` key it leaves schedules alone; an empty `cron: {}` removes them all.
 
 Prefer to manage schedules at runtime instead? The same operations are available from Ruby:
 

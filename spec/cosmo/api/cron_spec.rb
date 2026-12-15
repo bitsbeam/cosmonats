@@ -98,6 +98,64 @@ RSpec.describe Cosmo::API::Cron do
     end
   end
 
+  describe "#sync!" do
+    before do
+      destroy_streams
+      create_streams({})
+      api.upsert!(class_name: "ReportJob", stream: "default", schedule: "@daily", name: "nightly")
+      api.upsert!(class_name: "SyncJob", stream: "low", schedule: "@hourly", name: "hourly")
+    end
+
+    after { destroy_streams }
+
+    let(:schedules) do
+      {
+        nightly: { class: "ReportJob", stream: "default", schedule: "@weekly", args: [1] },
+        hourly: { class: "SyncJob", stream: "default", schedule: "@hourly" }
+      }
+    end
+
+    it "updates a deployed schedule in place" do
+      api.sync!(schedules)
+
+      expect(api.all).to include(hash_including(schedule_subject: "cosmo.cron.default.report_job.nightly", schedule: "@weekly", args: [1]))
+    end
+
+    it "removes the schedule left under the old stream" do
+      api.sync!(schedules)
+
+      expect(api.all.map { _1[:schedule_subject] }).to eq(%w[cosmo.cron.default.report_job.nightly cosmo.cron.default.sync_job.hourly])
+    end
+
+    it "removes schedules missing from the given ones" do
+      api.sync!(schedules.slice(:hourly))
+
+      expect(api.all.map { _1[:schedule_subject] }).to eq(%w[cosmo.cron.default.sync_job.hourly])
+    end
+
+    it "removes every schedule when given none" do
+      api.sync!({})
+
+      expect(api.all).to be_empty
+    end
+
+    it "returns the subjects it removed" do
+      expect(api.sync!(schedules)).to eq(%w[cosmo.cron.low.sync_job.hourly])
+    end
+
+    it "accepts string keys as YAML gives them" do
+      api.sync!({ "nightly" => { "class" => "ReportJob", "stream" => "default", "schedule" => "@daily" } })
+
+      expect(api.all.map { _1[:schedule_subject] }).to eq(%w[cosmo.cron.default.report_job.nightly])
+    end
+
+    it "raises when scheduling is turned off" do
+      Cosmo.configure { |c| c.scheduled.enabled = false }
+
+      expect { api.sync!(schedules) }.to raise_error(Cosmo::SchedulingDisabledError)
+    end
+  end
+
   describe "#delete!" do
     it "purges the correct stream and subject" do
       expect(client).to receive(:purge).with("scheduled", "cosmo.cron.default.report_job")
