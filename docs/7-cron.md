@@ -37,8 +37,7 @@ It adds new schedules, updates changed ones in place, and removes every schedule
 including the old copy of one whose `stream` or name changed, since that moves it to a new subject. Without a
 `setup.cron` key it leaves schedules alone; an empty `cron: {}` removes them all.
 
-Prefer to manage schedules at runtime instead? The same operations are available from Ruby. Run setup with
-`--no-cron` then, or leave `setup.cron` out, so the sync doesn't remove them:
+Prefer to manage schedules at runtime instead? The same operations are available from Ruby:
 
 ```ruby
 Cosmo::API::Cron.instance.upsert!(

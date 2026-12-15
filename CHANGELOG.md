@@ -21,8 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `cosmo --setup` fully syncs `setup.cron`: it also removes schedules the file no longer lists, including the old copy left
-  under the previous subject when a schedule's `stream` or name changes, which kept firing next to the new one. Use
-  `--no-cron` or leave `setup.cron` out to keep schedules added at runtime with `Cosmo::API::Cron#upsert!`
+  under the previous subject when a schedule's `stream` or name changes, which kept firing next to the new one
 - `perform_in`/`perform_at` publish a NATS `@at` schedule to `cosmo.delayed.<class>.<jid>` instead of a message the scheduler naks
   until due, which held one of the consumer's 100 pending slots per delayed job until it was due, and starved crons and due
   jobs once 100 were waiting. One `nats stream purge scheduled --subject 'cosmo.delayed.<class>.>'` drops every delayed
