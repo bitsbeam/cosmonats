@@ -449,6 +449,22 @@ RSpec.describe Cosmo::Job::Processor do
         expect(results.first).to include(tag: "nightly", scheduled_by: "cosmo.cron.default.cron_report_job")
       end
 
+      it "does not forward the file tag of a schedule from setup to the job" do
+        headers = []
+        recorder = Class.new do
+          define_method(:call) do |_job, data, message, &block|
+            headers << message.header if data[:args] == ["file"]
+            block.call
+          end
+        end
+        Cosmo.configure { |config| config.server_middleware { |chain| chain.add recorder } }
+
+        Cosmo::API::Cron.instance.sync!({ file: { class: "CronReportJob", stream: "default", schedule: "@every 1s", args: ["file"] } })
+        wait_until(timeout: 15) { headers.any? }
+
+        expect(headers.first).not_to have_key("X-File")
+      end
+
       it "gives each firing a jid of its own" do
         template = client.get_message("scheduled", subject: "cosmo.cron.default.cron_report_job")
         wait_until(timeout: 15) { results.size >= 2 }

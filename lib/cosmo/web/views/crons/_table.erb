@@ -1,6 +1,20 @@
-<% if @groups.empty? -%>
+<div class="subbar">
+  <div class="seg">
+    <% { nil => ['All', @total], 'file' => ['File', @counts['file']], 'runtime' => ['Runtime', @counts['runtime']] }.each do |kind, (label, count)| -%>
+      <% href = url_for('/crons', ({ kind: kind } if kind)) -%>
+      <a class="<%= 'on' if @kind == kind %>" href="<%= href %>"
+         title="<%= { 'file' => 'From setup.cron in cosmo.yml', 'runtime' => 'Added at runtime with Cosmo::API::Cron#upsert!' }[kind] %>"><%= label %><span class="<%= 'has' if count.positive? %>"><%= count %></span></a>
+    <% end -%>
+  </div>
+</div>
+<% if @groups.empty? && @kind == 'runtime' -%>
   <div class="empty">
-    <b>No cron schedules deployed in NATS</b>
+    <b>No runtime cron schedules</b>
+    <span>Schedules added at runtime with <code>Cosmo::API::Cron#upsert!</code> show up here.</span>
+  </div>
+<% elsif @groups.empty? -%>
+  <div class="empty">
+    <b>No <%= 'file ' if @kind %>cron schedules deployed in NATS</b>
     <span>Add a <code>cron:</code> section to <code>cosmo.yml</code> and run <code>cosmo --setup</code> to publish them.</span>
   </div>
 <% else -%>
@@ -31,7 +45,7 @@
             <button type="button" class="btn" title="Dispatch this job now, bypassing the schedule timer"
                     hx-post="<%= url_for('/crons/run', { subject: u(subject) }) %>" hx-swap="none" hx-indicator="#global-spinner">► Run now</button>
             <button type="button" class="btn danger" title="Purge schedule from NATS"
-                    hx-delete="<%= url_for('/crons/delete', { subject: u(subject) }) %>" hx-target="#crons-table" hx-swap="innerHTML"
+                    hx-delete="<%= url_for('/crons/delete', @query.merge(subject: u(subject))) %>" hx-target="#crons-table" hx-swap="innerHTML"
                     hx-indicator="#global-spinner" hx-confirm="Delete '<%= h(subject) %>'? NATS will stop firing it.">Delete</button>
           </div>
         </div>

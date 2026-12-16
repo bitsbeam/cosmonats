@@ -33,6 +33,12 @@ RSpec.describe Cosmo::API::Cron::Entry do
     it "carries the destination so the scheduler can dispatch the fired job" do
       expect(entry.headers).to eq("X-Stream" => "default", "X-Subject" => "jobs.default.test_cron_job")
     end
+
+    it "tags a file schedule" do
+      e = described_class.new(class_name: "TestCronJob", stream: "default", expression: "@daily", file: true)
+
+      expect(e.headers).to include("X-File" => "1")
+    end
   end
 
   describe ".normalize_expression" do

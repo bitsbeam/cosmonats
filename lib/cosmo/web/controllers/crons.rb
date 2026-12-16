@@ -6,6 +6,8 @@ module Cosmo
   class Web
     module Controllers
       class Crons < Application
+        KINDS = { "file" => true, "runtime" => false }.freeze
+
         # Renders the crons page, or 404 while scheduling is disabled.
         #
         # @return [Array] the Rack response
@@ -14,16 +16,16 @@ module Cosmo
 
           content_for :title, "Crons"
           content_for :subtitle, "Schedules parked in NATS. NATS keeps the time."
-          ok render("crons/index", layout: true)
+          ok render("crons/index", { query: query }, layout: true)
         end
 
-        # Renders the crons table.
+        # Renders the crons table, only file or runtime schedules when +kind+ asks for them.
         #
         # @return [Array] the Rack response
         def _table
           return not_found unless Config.scheduled.enabled
 
-          ok render("crons/_table", { groups: groups })
+          ok render("crons/_table", table)
         end
 
         # Dispatch the job immediately, bypassing the schedule timer.
@@ -46,7 +48,7 @@ module Cosmo
 
           subject = Rack::Utils.unescape(params["subject"].to_s)
           cron.delete!(subject)
-          ok render("crons/_table", { groups: groups }) + flash("#{label(subject)} deleted")
+          ok render("crons/_table", table) + flash("#{label(subject)} deleted")
         end
 
         private
@@ -55,8 +57,19 @@ module Cosmo
           @cron ||= API::Cron.instance
         end
 
-        def groups
-          cron.all.group_by { _1[:stream] }
+        def kind
+          params["kind"] if KINDS.key?(params["kind"])
+        end
+
+        def query
+          { kind: kind }.compact
+        end
+
+        def table
+          all = cron.all
+          shown = kind ? all.select { _1[:file] == KINDS[kind] } : all
+          counts = { "file" => all.count { _1[:file] }, "runtime" => all.count { !_1[:file] } }
+          { groups: shown.group_by { _1[:stream] }, kind:, query:, total: all.size, counts: }
         end
 
         # "cosmo.cron.default.report_job.monthly" → "monthly", "cosmo.cron.default.report_job" → "report_job"

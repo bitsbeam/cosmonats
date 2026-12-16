@@ -28,7 +28,7 @@ module Cosmo
       def client: () -> Client
       def publish: (Entry entry) -> untyped
       def deployed: () -> Hash[::String, untyped]
-      def deployed_subjects: () -> ::Array[::String]
+      def stale_subjects: (::Array[Entry] wanted) -> ::Array[::String]
       def schedules: () -> ::Array[Hash[Symbol, untyped]]
       def build_from_nats: (::String subject) -> Hash[Symbol, untyped]?
       def build: (::String subject, Hash[::String, ::String]? headers, ::String data) -> Hash[Symbol, untyped]?
