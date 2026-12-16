@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-16
+
 ### Added
 
 - The web UI's batches show how long a finished batch took; the finalized snapshot, and so the callbacks' `stats`, now carries `finished_at`
