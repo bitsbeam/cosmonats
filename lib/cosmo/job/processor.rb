@@ -11,7 +11,7 @@ module Cosmo
       # +Nats-Scheduler+/+Nats-Schedule-Next+ on a message it fires and rejects a publish that carries them back.
       DISPATCH_HEADERS = ["X-Stream", "X-Subject", "X-Execute-At", NATS::JetStream::Header::EXPECTED_STREAM,
                           NATS::JetStream::Header::SCHEDULER, NATS::JetStream::Header::SCHEDULE_NEXT,
-                          API::Cron::Entry::STATIC_HEADER].freeze
+                          API::Cron::Entry::FILE_HEADER].freeze
       ARGS_LIMIT = 256
       NOTIFY_ATTEMPTS = 5
       NOTIFY_DELAY = 1

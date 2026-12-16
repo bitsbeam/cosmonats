@@ -122,10 +122,10 @@ RSpec.describe Cosmo::API::Cron do
       expect(api.all).to include(hash_including(schedule_subject: "cosmo.cron.default.report_job.nightly", schedule: "@weekly", args: [1]))
     end
 
-    it "tags the given schedules as static" do
+    it "tags the given schedules as file ones" do
       api.sync!(schedules)
 
-      expect(api.all.to_h { [_1[:schedule_subject], _1[:static]] }).to eq(
+      expect(api.all.to_h { [_1[:schedule_subject], _1[:file]] }).to eq(
         "cosmo.cron.critical.reminder_job.reminder_7" => false,
         "cosmo.cron.default.report_job.nightly" => true,
         "cosmo.cron.default.sync_job.hourly" => true,
@@ -145,7 +145,7 @@ RSpec.describe Cosmo::API::Cron do
       expect(api.all.map { _1[:schedule_subject] }).to include("cosmo.cron.critical.reminder_job.reminder_7")
     end
 
-    it "removes static schedules missing from the given ones" do
+    it "removes file schedules missing from the given ones" do
       api.sync!(schedules)
       api.sync!(schedules.slice(:hourly))
 
@@ -154,7 +154,7 @@ RSpec.describe Cosmo::API::Cron do
       )
     end
 
-    it "removes every static schedule when given none" do
+    it "removes every file schedule when given none" do
       api.sync!(schedules)
       api.sync!({})
 
@@ -170,7 +170,7 @@ RSpec.describe Cosmo::API::Cron do
     it "accepts string keys as YAML gives them" do
       api.sync!({ "nightly" => { "class" => "ReportJob", "stream" => "default", "schedule" => "@weekly" } })
 
-      expect(api.all).to include(hash_including(schedule_subject: "cosmo.cron.default.report_job.nightly", schedule: "@weekly", static: true))
+      expect(api.all).to include(hash_including(schedule_subject: "cosmo.cron.default.report_job.nightly", schedule: "@weekly", file: true))
     end
 
     it "raises when scheduling is turned off" do

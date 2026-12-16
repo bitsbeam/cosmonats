@@ -50,8 +50,8 @@ module Cosmo
         build_from_nats(e.schedule_subject)
       end
 
-      # Make NATS hold exactly the given static schedules: upsert each one tagged as static, then purge every other
-      # static schedule, such as one dropped from the config or left under its old subject after its stream or name
+      # Make NATS hold exactly the given file schedules: upsert each one tagged as a file one, then purge every other
+      # file schedule, such as one dropped from the config or left under its old subject after its stream or name
       # changed. Schedules without the tag, such as ones added with {#upsert!} at runtime, are never touched.
       # @param schedules [Hash{Symbol, String => Hash}] schedule name => its +class+, +stream+, +schedule+, +args+ and
       #   +timezone+, as +setup.cron+ holds them
@@ -63,7 +63,7 @@ module Cosmo
         wanted = schedules.map do |name, config|
           config = config.transform_keys(&:to_sym)
           Entry.new(class_name: config[:class], stream: config[:stream], expression: config[:schedule],
-                    args: config.fetch(:args, []), timezone: config[:timezone], name: name, static: true).tap { publish(_1) }
+                    args: config.fetch(:args, []), timezone: config[:timezone], name: name, file: true).tap { publish(_1) }
         end
 
         stale = stale_subjects(wanted)
@@ -121,7 +121,7 @@ module Cosmo
 
       def stale_subjects(wanted)
         subjects = wanted.map(&:schedule_subject)
-        schedules.filter_map { |s| s[:schedule_subject] if s[:static] && !subjects.include?(s[:schedule_subject]) }
+        schedules.filter_map { |s| s[:schedule_subject] if s[:file] && !subjects.include?(s[:schedule_subject]) }
       end
 
       def schedules
@@ -150,7 +150,7 @@ module Cosmo
           schedule_subject: subject,
           dispatch_subject: headers["X-Subject"],
           registry_key: subject.split(".").drop(2).join("/"),
-          static: headers[Entry::STATIC_HEADER] == "1"
+          file: headers[Entry::FILE_HEADER] == "1"
         }
       rescue StandardError
         nil

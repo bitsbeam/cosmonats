@@ -67,8 +67,8 @@ module Cosmo
 
         def table
           all = cron.all
-          shown = kind ? all.select { _1[:static] == KINDS[kind] } : all
-          counts = { "file" => all.count { _1[:static] }, "runtime" => all.count { !_1[:static] } }
+          shown = kind ? all.select { _1[:file] == KINDS[kind] } : all
+          counts = { "file" => all.count { _1[:file] }, "runtime" => all.count { !_1[:file] } }
           { groups: shown.group_by { _1[:stream] }, kind:, query:, total: all.size, counts: }
         end
 
