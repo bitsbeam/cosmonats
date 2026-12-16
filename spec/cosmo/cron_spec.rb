@@ -37,7 +37,7 @@ RSpec.describe Cosmo::API::Cron::Entry do
     it "tags a static schedule" do
       e = described_class.new(class_name: "TestCronJob", stream: "default", expression: "@daily", static: true)
 
-      expect(e.headers).to include("X-Static" => "1")
+      expect(e.headers).to include("X-File" => "1")
     end
   end
 

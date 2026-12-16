@@ -128,14 +128,15 @@ RSpec.describe Cosmo::API::Cron do
       expect(api.all.to_h { [_1[:schedule_subject], _1[:static]] }).to eq(
         "cosmo.cron.critical.reminder_job.reminder_7" => false,
         "cosmo.cron.default.report_job.nightly" => true,
-        "cosmo.cron.default.sync_job.hourly" => true
+        "cosmo.cron.default.sync_job.hourly" => true,
+        "cosmo.cron.low.sync_job.hourly" => false
       )
     end
 
-    it "removes an untagged copy with the same class and name left under the old stream" do
+    it "keeps a runtime schedule with the same class and name as a given one" do
       api.sync!(schedules)
 
-      expect(api.all.map { _1[:schedule_subject] }).not_to include("cosmo.cron.low.sync_job.hourly")
+      expect(api.all.map { _1[:schedule_subject] }).to include("cosmo.cron.low.sync_job.hourly")
     end
 
     it "keeps schedules added at runtime" do
@@ -148,18 +149,22 @@ RSpec.describe Cosmo::API::Cron do
       api.sync!(schedules)
       api.sync!(schedules.slice(:hourly))
 
-      expect(api.all.map { _1[:schedule_subject] }).to eq(%w[cosmo.cron.critical.reminder_job.reminder_7 cosmo.cron.default.sync_job.hourly])
+      expect(api.all.map { _1[:schedule_subject] }).to eq(
+        %w[cosmo.cron.critical.reminder_job.reminder_7 cosmo.cron.default.sync_job.hourly cosmo.cron.low.sync_job.hourly]
+      )
     end
 
     it "removes every static schedule when given none" do
       api.sync!(schedules)
       api.sync!({})
 
-      expect(api.all.map { _1[:schedule_subject] }).to eq(%w[cosmo.cron.critical.reminder_job.reminder_7])
+      expect(api.all.map { _1[:schedule_subject] }).to eq(%w[cosmo.cron.critical.reminder_job.reminder_7 cosmo.cron.low.sync_job.hourly])
     end
 
     it "returns the subjects it removed" do
-      expect(api.sync!(schedules)).to eq(%w[cosmo.cron.low.sync_job.hourly])
+      api.sync!(schedules)
+
+      expect(api.sync!(schedules.slice(:hourly))).to eq(%w[cosmo.cron.default.report_job.nightly])
     end
 
     it "accepts string keys as YAML gives them" do

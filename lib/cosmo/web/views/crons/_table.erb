@@ -1,20 +1,20 @@
 <div class="subbar">
   <div class="seg">
-    <% { nil => ['All', @total], 'static' => ['Static', @counts['static']], 'dynamic' => ['Dynamic', @counts['dynamic']] }.each do |kind, (label, count)| -%>
+    <% { nil => ['All', @total], 'file' => ['File', @counts['file']], 'runtime' => ['Runtime', @counts['runtime']] }.each do |kind, (label, count)| -%>
       <% href = url_for('/crons', ({ kind: kind } if kind)) -%>
       <a class="<%= 'on' if @kind == kind %>" href="<%= href %>"
-         title="<%= { 'static' => 'From setup.cron in cosmo.yml', 'dynamic' => 'Added at runtime with Cosmo::API::Cron#upsert!' }[kind] %>"><%= label %><span class="<%= 'has' if count.positive? %>"><%= count %></span></a>
+         title="<%= { 'file' => 'From setup.cron in cosmo.yml', 'runtime' => 'Added at runtime with Cosmo::API::Cron#upsert!' }[kind] %>"><%= label %><span class="<%= 'has' if count.positive? %>"><%= count %></span></a>
     <% end -%>
   </div>
 </div>
-<% if @groups.empty? && @kind == 'dynamic' -%>
+<% if @groups.empty? && @kind == 'runtime' -%>
   <div class="empty">
-    <b>No dynamic cron schedules</b>
+    <b>No runtime cron schedules</b>
     <span>Schedules added at runtime with <code>Cosmo::API::Cron#upsert!</code> show up here.</span>
   </div>
 <% elsif @groups.empty? -%>
   <div class="empty">
-    <b>No <%= 'static ' if @kind %>cron schedules deployed in NATS</b>
+    <b>No <%= 'file ' if @kind %>cron schedules deployed in NATS</b>
     <span>Add a <code>cron:</code> section to <code>cosmo.yml</code> and run <code>cosmo --setup</code> to publish them.</span>
   </div>
 <% else -%>

@@ -6,7 +6,7 @@ module Cosmo
   class Web
     module Controllers
       class Crons < Application
-        KINDS = { "static" => true, "dynamic" => false }.freeze
+        KINDS = { "file" => true, "runtime" => false }.freeze
 
         # Renders the crons page, or 404 while scheduling is disabled.
         #
@@ -19,7 +19,7 @@ module Cosmo
           ok render("crons/index", { query: query }, layout: true)
         end
 
-        # Renders the crons table, only static or dynamic schedules when +kind+ asks for them.
+        # Renders the crons table, only file or runtime schedules when +kind+ asks for them.
         #
         # @return [Array] the Rack response
         def _table
@@ -68,7 +68,7 @@ module Cosmo
         def table
           all = cron.all
           shown = kind ? all.select { _1[:static] == KINDS[kind] } : all
-          counts = { "static" => all.count { _1[:static] }, "dynamic" => all.count { !_1[:static] } }
+          counts = { "file" => all.count { _1[:static] }, "runtime" => all.count { !_1[:static] } }
           { groups: shown.group_by { _1[:stream] }, kind:, query:, total: all.size, counts: }
         end
 

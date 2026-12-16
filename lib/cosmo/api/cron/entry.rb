@@ -21,7 +21,7 @@ module Cosmo
       class Entry
         SUBJECT_PREFIX = "cosmo.cron"
         # Marks a schedule written by +cosmo --setup+ from +setup.cron+, the only kind {Cron#sync!} may remove.
-        STATIC_HEADER = "X-Static"
+        STATIC_HEADER = "X-File"
 
         # Prepends the seconds field to a 5-field cron expression, leaving @-shortcuts and 6-field ones as they are.
         #

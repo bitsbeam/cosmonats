@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Cosmo::Batch.new(description:)` takes free text, optionally with links (`a`, `b`, `i`, `em`, `strong`, `code`, `br`; other HTML is escaped), shown on the web UI's batch cards and table rows
 - `lanes: N` on a job consumer splits its stream between N consumers polled in turn, so one batch's jobs no longer hold back the rest
 - The web UI's Crons page describes each schedule in plain English
-- The web UI's Crons page switches between all schedules, static ones from `setup.cron`, and dynamic ones added at runtime
+- The web UI's Crons page switches between all schedules, file ones from `setup.cron`, and runtime ones added with `Cosmo::API::Cron#upsert!`
 - The web UI's Scheduled tab can enqueue a delayed job now, delete it, purge every delayed job of its class, or purge them all
 - Durations in config and job options can combine units, such as `1h1m` or `1d12h`
 
@@ -23,9 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `cosmo --setup` fully syncs `setup.cron`: it also removes schedules the file no longer lists, including the old copy left
   under the previous subject when a schedule's `stream` or name changes, which kept firing next to the new one. It tags the
-  schedules it writes with an `X-Static` header and removes only those, so schedules added at runtime with
-  `Cosmo::API::Cron#upsert!` are kept. Untagged schedules from before this release are removed only when they share a
-  class and name with a schedule in the file
+  schedules it writes with an `X-File` header and removes only those, so schedules added at runtime with
+  `Cosmo::API::Cron#upsert!` are never touched. Schedules written before this release carry no tag, so setup leaves them
+  alone; delete a leftover copy in the web UI
 - `perform_in`/`perform_at` publish a NATS `@at` schedule to `cosmo.delayed.<class>.<jid>` instead of a message the scheduler naks
   until due, which held one of the consumer's 100 pending slots per delayed job until it was due, and starved crons and due
   jobs once 100 were waiting. One `nats stream purge scheduled --subject 'cosmo.delayed.<class>.>'` drops every delayed

@@ -462,7 +462,7 @@ RSpec.describe Cosmo::Job::Processor do
         Cosmo::API::Cron.instance.sync!({ static: { class: "CronReportJob", stream: "default", schedule: "@every 1s", args: ["static"] } })
         wait_until(timeout: 15) { headers.any? }
 
-        expect(headers.first).not_to have_key("X-Static")
+        expect(headers.first).not_to have_key("X-File")
       end
 
       it "gives each firing a jid of its own" do

@@ -52,8 +52,7 @@ module Cosmo
 
       # Make NATS hold exactly the given static schedules: upsert each one tagged as static, then purge every other
       # static schedule, such as one dropped from the config or left under its old subject after its stream or name
-      # changed. Schedules added with {#upsert!} at runtime are kept, except an untagged copy of a given one, written
-      # before the tag existed, with the same class and name under another subject.
+      # changed. Schedules without the tag, such as ones added with {#upsert!} at runtime, are never touched.
       # @param schedules [Hash{Symbol, String => Hash}] schedule name => its +class+, +stream+, +schedule+, +args+ and
       #   +timezone+, as +setup.cron+ holds them
       # @return [Array<String>] subjects of the schedules that were purged
@@ -122,13 +121,7 @@ module Cosmo
 
       def stale_subjects(wanted)
         subjects = wanted.map(&:schedule_subject)
-        keys = wanted.map { [_1.class_name, _1.name] }
-
-        schedules.filter_map do |s|
-          next if subjects.include?(s[:schedule_subject])
-
-          s[:schedule_subject] if s[:static] || keys.include?([s[:class], s[:name]])
-        end
+        schedules.filter_map { |s| s[:schedule_subject] if s[:static] && !subjects.include?(s[:schedule_subject]) }
       end
 
       def schedules

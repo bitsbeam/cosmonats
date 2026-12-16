@@ -86,10 +86,10 @@ CLI → Engine → ThreadPool
   A firing lands back in `scheduled` carrying the `X-Stream`/`X-Subject` headers copied off the template, and
   `Job::Processor#schedule_loop` dispatches it on — the same path delayed jobs take, so a `--no-scheduler` worker
   fires no crons. Nothing to elect a leader for; whatever is deployed in NATS is exactly what the UI shows.
-  `cosmo --setup` calls `Cron#sync!` with `setup.cron` (none is an empty list): it upserts each entry tagged with the
-  `X-Static` header (republishing a subject replaces its schedule), then purges every other tagged `cosmo.cron.>`
-  subject and any untagged one sharing a class and name with an entry, so a schedule whose stream or name changed leaves no
-  old copy firing, while schedules added with `upsert!` at runtime stay. The scheduler strips the tag from fired jobs
+  `cosmo --setup` calls `Cron#sync!` with `setup.cron` (skipped when the key is missing): it upserts each entry tagged with the
+  `X-File` header (republishing a subject replaces its schedule), then purges every other tagged `cosmo.cron.>`
+  subject, so a schedule whose stream or name changed leaves no old copy firing. It never touches a schedule without the
+  tag, such as one added with `upsert!` at runtime. The scheduler strips the tag from fired jobs
   (`Job::Processor::DISPATCH_HEADERS`). It reads deployed schedules with `Client#last_messages`, so it sees at most 1024.
 - **`Cosmo::Job::Limit`** (`lib/cosmo/job/limit.rb`) — distributed concurrency limiter; numbered KV slots acquired via
   CAS, auto-expired by `Nats-TTL`.

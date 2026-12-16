@@ -35,9 +35,10 @@ They are flattened on load, so a name may appear in one group only.
 `cosmo -C config/cosmo.yml -S` syncs it — whatever's in the file is exactly what ends up scheduled in NATS, same as streams.
 It adds new schedules, updates changed ones in place, and removes every schedule from the file that it no longer lists,
 including the old copy of one whose `stream` or name changed, since that moves it to a new subject. With no
-`setup.cron` it removes them all. Schedules it writes carry an `X-Static` header, which never reaches the jobs they
-fire, so it can tell them from schedules added at runtime, which it leaves alone. The **Crons** tab can show all
-schedules, only static ones from the file, or only dynamic ones added at runtime.
+`setup.cron` key it leaves schedules alone; an empty `cron: {}` removes every one from the file. Schedules it writes
+carry an `X-File` header, which never reaches the jobs they fire, so it can tell them from schedules added at runtime,
+which it leaves alone. The **Crons** tab can show all schedules, only file ones from `setup.cron`, or only runtime
+ones added with `Cosmo::API::Cron#upsert!`.
 
 Prefer to manage schedules at runtime instead? The same operations are available from Ruby:
 
