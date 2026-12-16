@@ -84,7 +84,6 @@ RSpec.describe Cosmo::CLI do
         allow(Cosmo::Config).to receive(:[]).with(:setup).and_return(setup)
         allow(Cosmo::Config).to receive(:dig).with(:setup, :cron).and_return(nil)
         allow(Cosmo::API::Stats::Totals).to receive(:setup!)
-        allow(Cosmo::API::Cron.instance).to receive(:sync!).and_return([])
       end
 
       let(:setup) { { jobs: { default: {}, low: {} }, streams: { events: {} } } }
@@ -101,18 +100,6 @@ RSpec.describe Cosmo::CLI do
         expect(Cosmo::Client.instance).to receive(:setup_stream).with("dead", hash_including(retention: "workqueue"))
         expect(Cosmo::API::Stats::Totals).to receive(:setup!)
         expect { cli.run }.to output(anything).to_stdout
-      end
-
-      it "removes the static schedules when setup.cron is missing" do
-        allow(Cosmo::API::Cron.instance).to receive(:sync!).with({}).and_return(%w[cosmo.cron.default.my_job.daily])
-
-        expect { cli.run }.to output(
-          "Stream is ready: default, low\nStream is ready: events\n" \
-          "Service streams are ready: scheduled, dead\n" \
-          "Removed cron schedule: cosmo.cron.default.my_job.daily\n" \
-          "Cron sync complete: 0 schedule(s) registered, 1 removed\n" \
-          "Cosmo streams and cron schedules set up successfully.\n"
-        ).to_stdout
       end
 
       context "with --no-cron" do

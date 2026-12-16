@@ -99,21 +99,15 @@ module Cosmo
       services = Services.setup!
       puts "Service streams are ready: #{services.join(", ")}" if services.any?
 
-      synced = sync_cron unless flags[:cron] == false
-      puts "Cosmo streams#{" and cron schedules" if synced} set up successfully."
+      schedules = Config.dig(:setup, :cron) unless flags[:cron] == false
+      if schedules
+        removed = API::Cron.instance.sync!(schedules)
+        removed.each { puts "Removed cron schedule: #{_1}" }
+        puts "Cron sync complete: #{schedules.size} schedule(s) registered, #{removed.size} removed"
+      end
+
+      puts "Cosmo streams#{" and cron schedules" if schedules} set up successfully."
       exit(0)
-    end
-
-    def sync_cron
-      schedules = Config.dig(:setup, :cron) || {}
-      return if schedules.empty? && !Config.scheduled.enabled
-
-      removed = API::Cron.instance.sync!(schedules)
-      removed.each { puts "Removed cron schedule: #{_1}" }
-      return if schedules.empty? && removed.empty?
-
-      puts "Cron sync complete: #{schedules.size} schedule(s) registered, #{removed.size} removed"
-      true
     end
 
     def boot_application
