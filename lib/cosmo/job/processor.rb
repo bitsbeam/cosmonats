@@ -7,7 +7,7 @@ module Cosmo
   module Job
     class Processor < ::Cosmo::Processor
       # Headers the scheduler consumes rather than forwards. The +X-+ ones address the dispatch
-      # itself or, like +X-Cosmo-Static+, only mark the cron template, and NATS sets
+      # itself or, like +X-Static+, only mark the cron template, and NATS sets
       # +Nats-Scheduler+/+Nats-Schedule-Next+ on a message it fires and rejects a publish that carries them back.
       DISPATCH_HEADERS = ["X-Stream", "X-Subject", "X-Execute-At", NATS::JetStream::Header::EXPECTED_STREAM,
                           NATS::JetStream::Header::SCHEDULER, NATS::JetStream::Header::SCHEDULE_NEXT,
