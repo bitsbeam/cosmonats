@@ -50,8 +50,10 @@ module Cosmo
         build_from_nats(e.schedule_subject)
       end
 
-      # Make NATS hold exactly the given schedules: upsert each one, then purge every other deployed schedule,
-      # such as one whose stream or name changed or one dropped from the config.
+      # Make NATS hold exactly the given static schedules: upsert each one tagged as static, then purge every other
+      # static schedule, such as one dropped from the config or left under its old subject after its stream or name
+      # changed. Schedules added with {#upsert!} at runtime are kept, except an untagged copy of a given one, written
+      # before the tag existed, with the same class and name under another subject.
       # @param schedules [Hash{Symbol, String => Hash}] schedule name => its +class+, +stream+, +schedule+, +args+ and
       #   +timezone+, as +setup.cron+ holds them
       # @return [Array<String>] subjects of the schedules that were purged
@@ -61,13 +63,11 @@ module Cosmo
 
         wanted = schedules.map do |name, config|
           config = config.transform_keys(&:to_sym)
-          e = Entry.new(class_name: config[:class], stream: config[:stream], expression: config[:schedule],
-                        args: config.fetch(:args, []), timezone: config[:timezone], name: name)
-          publish(e)
-          e.schedule_subject
+          Entry.new(class_name: config[:class], stream: config[:stream], expression: config[:schedule],
+                    args: config.fetch(:args, []), timezone: config[:timezone], name: name, static: true).tap { publish(_1) }
         end
 
-        stale = deployed_subjects - wanted
+        stale = stale_subjects(wanted)
         stale.each { delete!(_1) }
         stale
       end
@@ -120,8 +120,15 @@ module Cosmo
         client.last_messages(STREAM, ["#{Entry::SUBJECT_PREFIX}.>"])
       end
 
-      def deployed_subjects
-        deployed.keys
+      def stale_subjects(wanted)
+        subjects = wanted.map(&:schedule_subject)
+        keys = wanted.map { [_1.class_name, _1.name] }
+
+        schedules.filter_map do |s|
+          next if subjects.include?(s[:schedule_subject])
+
+          s[:schedule_subject] if s[:static] || keys.include?([s[:class], s[:name]])
+        end
       end
 
       def schedules
@@ -149,7 +156,8 @@ module Cosmo
           name: name_from_subject(subject),
           schedule_subject: subject,
           dispatch_subject: headers["X-Subject"],
-          registry_key: subject.split(".").drop(2).join("/")
+          registry_key: subject.split(".").drop(2).join("/"),
+          static: headers[Entry::STATIC_HEADER] == "1"
         }
       rescue StandardError
         nil

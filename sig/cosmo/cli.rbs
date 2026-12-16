@@ -24,6 +24,8 @@ module Cosmo
 
     def run_setup: (Hash[Symbol, untyped] flags) -> void
 
+    def sync_cron: () -> true?
+
     def boot_application: () -> void
 
     def require_path: (::String? path) -> void

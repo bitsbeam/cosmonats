@@ -20,6 +20,8 @@ module Cosmo
       #   "@daily"        →  "@daily"            (unchanged)
       class Entry
         SUBJECT_PREFIX = "cosmo.cron"
+        # Marks a schedule written by +cosmo --setup+ from +setup.cron+, the only kind {Cron#sync!} may remove.
+        STATIC_HEADER = "X-Cosmo-Static"
 
         # Prepends the seconds field to a 5-field cron expression, leaving @-shortcuts and 6-field ones as they are.
         #
@@ -33,7 +35,7 @@ module Cosmo
           fields.size == 5 ? "0 #{str}" : str
         end
 
-        attr_reader :class_name, :stream, :expression, :args, :timezone, :name
+        attr_reader :class_name, :stream, :expression, :args, :timezone, :name, :static
 
         # @param class_name [String] Fully-qualified Ruby class name (e.g. "ReportJob")
         # @param stream     [String] Target job stream name (e.g. "default")
@@ -41,13 +43,15 @@ module Cosmo
         # @param args       [Array]  Arguments passed to the job's +perform+ method
         # @param timezone   [String, nil] IANA timezone name (e.g. "America/New_York"). Cron expressions only.
         # @param name       [String, Symbol, nil] Disambiguates multiple schedules on the same class.
-        def initialize(class_name:, stream:, expression:, args: [], timezone: nil, name: nil)
+        # @param static     [Boolean] Whether it comes from +setup.cron+ rather than {Cron#upsert!} at runtime.
+        def initialize(class_name:, stream:, expression:, args: [], timezone: nil, name: nil, static: false)
           @class_name = class_name.to_s
           @stream     = stream.to_s
           @expression = self.class.normalize_expression(expression)
           @args       = Array(args)
           @timezone   = timezone
           @name       = name&.to_s
+          @static     = static
         end
 
         # Subject where the schedule message lives in NATS (one per unique schedule).
@@ -90,7 +94,9 @@ module Cosmo
         #
         # @return [Hash{String => String}]
         def headers
-          { "X-Stream" => @stream, "X-Subject" => dispatch_subject }
+          headers = { "X-Stream" => @stream, "X-Subject" => dispatch_subject }
+          headers[STATIC_HEADER] = "1" if @static
+          headers
         end
 
         # @return [String] the underscored job class name used in subjects
