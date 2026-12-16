@@ -36,7 +36,8 @@ They are flattened on load, so a name may appear in one group only.
 It adds new schedules, updates changed ones in place, and removes every schedule from the file that it no longer lists,
 including the old copy of one whose `stream` or name changed, since that moves it to a new subject. With no
 `setup.cron` it removes them all. Schedules it writes carry an `X-Static` header, which never reaches the jobs they
-fire, so it can tell them from schedules added at runtime, which it leaves alone.
+fire, so it can tell them from schedules added at runtime, which it leaves alone. The **Crons** tab can show all
+schedules, only static ones from the file, or only dynamic ones added at runtime.
 
 Prefer to manage schedules at runtime instead? The same operations are available from Ruby:
 
