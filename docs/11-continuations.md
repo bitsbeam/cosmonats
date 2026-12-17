@@ -1,0 +1,139 @@
+# Continuations
+
+A continuation lets a long job stop partway and later pick up where it stopped. When a worker shuts down or goes
+quiet, for example during a deploy, the job doesn't have to start over or hold up the deploy. It saves how far it got,
+and another worker resumes it as the same job, with the same jid, in the same batch.
+
+```ruby
+class ImportOrdersJob
+  include Cosmo::Continuable
+
+  def perform(account_id)
+    @account_id = account_id
+
+    step :download do
+      download_files(account_id)
+    end
+
+    step :import, start: 0 do |step|
+      orders(account_id, after: step.cursor).each do |order|
+        import(order)
+        step.set!(order.id)
+      end
+    end
+
+    step :notify
+  end
+
+  def notify
+    ImportMailer.finished(@account_id).deliver_later
+  end
+end
+```
+
+This job downloads files, imports orders one by one, then sends a notification. If the worker stops in the middle of
+the import, the job resumes at the next order. The download doesn't run again.
+
+## Steps
+
+Add `include Cosmo::Continuable` to the job. This also includes `Cosmo::Job`, and it gives the job a `step` method.
+
+`perform` is split into steps. Each step has a name, unique within the job. When the job resumes, the steps it
+finished are skipped, and the step it stopped in runs again from where it got to.
+
+A step is a block, or, without a block, the job's method with the same name. The method can take the step as its
+argument.
+
+Steps run in the order `perform` reaches them. If you change a job's steps while some of its jobs are waiting to
+resume, a resumed job that meets a step other than the one it stopped in raises `Cosmo::InvalidStepError`.
+
+## Cursors
+
+A step that walks through a list keeps a cursor: how far it got. The block gets the step, with these methods:
+
+- `step.cursor` is where the step got to: its `start:` value at first, then whatever was last given to `set!`.
+- `step.set!(value)` saves a new cursor, such as the id of the last record done.
+- `step.advance!` moves the cursor one further (`cursor + 1`), and `step.advance!(from: id)` sets it one past `id`.
+- `step.checkpoint!` gives the job a chance to stop, without moving the cursor.
+- `step.resumed?` is true when an earlier run stopped in this step.
+
+The cursor travels in the job's message as JSON, so it must be a JSON value: a number, a string, an array or a hash.
+A symbol or a time comes back as a string.
+
+## When a job stops
+
+A job stops only at a checkpoint, and only while its worker is shutting down or quiet (`TSTP` or `USR1`, see
+[CLI](19-cli.md)). The checkpoints are:
+
+- before each step except the first,
+- `set!`, `advance!` and `checkpoint!`.
+
+At a checkpoint the run ends quietly. Cosmo publishes the job again with its progress, and another worker resumes it
+right away. A job that never reaches a checkpoint runs to the end, or until the shutdown times out.
+
+There is no time budget: a job running on a busy worker isn't stopped just because it has run for a long time.
+
+## Errors and retries
+
+What happens after an error depends on whether the job made progress in that run, meaning it finished a step or moved
+a cursor:
+
+| What happened                      | What Cosmo does                                  | Counted as   |
+|------------------------------------|--------------------------------------------------|--------------|
+| Error before any progress          | Retries the job as usual, with the usual backoff | a failure    |
+| Error after progress               | Resumes it with its progress after 5 seconds     | a resumption |
+| The worker stopped at a checkpoint | Resumes it with its progress right away          | a resumption |
+| The shutdown timed out             | Retries the job from the progress it saved last  | a failure    |
+| `limit: { duration: }` ran out     | Retries the job from the progress it saved last  | a failure    |
+
+Failures add up over the whole job, so `retry: 5` means 5 failures in total, however often the job resumed in
+between. `attempt` and the `retry_in` handler see that total too.
+
+Resumptions have a limit too: `resumptions:`, 100 by default. A job resumed more often than that goes to the dead
+letter queue with `Cosmo::ResumeLimitError`, so a job that keeps failing a little further on doesn't loop forever.
+Set it per job class for jobs that are expected to resume often:
+
+```ruby
+options resumptions: 500
+```
+
+A job only saves its progress when it stops. When the shutdown times out, or the job's duration limit runs out, the
+work since the last save is lost and runs again. A step that always needs longer than the duration limit never
+finishes.
+
+The 5-second wait after an error goes through the `scheduled` stream. With scheduling turned off, the job resumes right
+away.
+
+## Steps must be safe to repeat
+
+Some work may run twice:
+
+- the work between the last checkpoint and an error or a timeout,
+- a step that was stopped before it saved its cursor,
+- the run, if the worker dies right after publishing the resumed job but before it acknowledges the old one. Both
+  copies then run.
+
+Save the cursor right after each piece of work, and make each piece safe to repeat, for example with an upsert.
+
+## Batches
+
+A resumed job stays in its batch. It doesn't take a new place in it, and the batch finishes only once the job finishes
+for good: it completes, or it's dead-lettered or dropped.
+
+A job can't include both `Cosmo::Chain` and `Cosmo::Continuable`. A chain runs many jobs one after another; a
+continuation is one job that stops and resumes.
+
+## Dead jobs
+
+A job given up on is dead-lettered with its progress, but without its counts. Retrying it from the web UI resumes it
+from where it stopped, with all its retries and resumptions available again.
+
+## Running inline
+
+`perform_sync` runs every step to the end. It never stops at a checkpoint.
+
+## ActiveJob
+
+Rails 8.1 has its own continuations, `ActiveJob::Continuable`, with the same steps and cursors. They work with Cosmo's
+ActiveJob adapter: the adapter tells Rails when the worker is stopping, and Rails enqueues the job again with its
+progress. Rails then counts resumptions itself, see its `max_resumptions` setting.

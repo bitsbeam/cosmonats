@@ -76,6 +76,7 @@ https://github.com/user-attachments/assets/eb10e8e3-dd3a-40f9-8224-53f4055df987
   [Priority queues and lanes](https://cosmonats.bitsbeam.com/docs/priority-queues-and-lanes) ·
   [Batches](https://cosmonats.bitsbeam.com/docs/batches) ·
   [Chains](https://cosmonats.bitsbeam.com/docs/chains) ·
+  [Continuations](https://cosmonats.bitsbeam.com/docs/continuations) ·
   [Concurrency limiting](https://cosmonats.bitsbeam.com/docs/concurrency-limiting) ·
   [Custom serializers](https://cosmonats.bitsbeam.com/docs/serializers) ·
   [Error handling](https://cosmonats.bitsbeam.com/docs/error-handling) ·

@@ -88,6 +88,15 @@ CLI → Engine → ThreadPool
   getting fixed jids (the link's bid with `-` for `.`, then `-<n>`). `Chain::Advance`, each link batch's `:complete`
   callback, reads the next link from the run's meta and starts it, or releases the run after the last link or a
   failure. The recording job's code never runs again.
+- **`Cosmo::Continuable`** (`lib/cosmo/continuable.rb`) — `include Cosmo::Continuable` gives a job `step(name, start:)`
+  (Rails 8.1's continuation API: `cursor`, `set!`, `advance!`, `checkpoint!`, `resumed?`). Progress (`completed`,
+  `current` step and cursor, `failures`, `resumptions`) rides in the payload's `continuation`. A checkpoint `throw`s to
+  `Continuable::Runner#perform` while `Job::Processor#stopping?` (not running, or quiet), and the processor publishes the
+  job again (`Job::Processor#resume`: same jid, stream, `message.subject` so lane, `batch_id` without a new slot, dedup id
+  `<jid>-<stream seq>`, no client middleware) and acks. An error after progress resumes after `RESUME_DELAY` via the
+  scheduled stream; one before is a failure, and `retry:` counts `failures` + deliveries. Past `resumptions:` (default
+  `RESUMPTIONS`) it is given up on with `ResumeLimitError`; the dead payload keeps progress without counts. Can't be
+  combined with `Chain`. `Engine.stopping?` answers the ActiveJob adapter's `stopping?` for Rails' own continuations.
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise
@@ -111,7 +120,7 @@ CLI → Engine → ThreadPool
   CAS, auto-expired by `Nats-TTL`.
 - **`Cosmo::ActiveJobAdapter`** (`lib/cosmo/active_job/`) — `config.active_job.queue_adapter = :cosmonats`; the
   ActiveJob queue name maps to a Cosmo stream. Wired up automatically inside Rails by `Cosmo::Railtie`. See
-  `docs/16-active-job.md`.
+  `docs/17-active-job.md`.
 - **Server middleware** (`Config#server_middleware`, `lib/cosmo/middleware/`) — a `Middleware::Chain`, registered via
   `Cosmo.configure { |config| config.server_middleware { |chain| ... } }`, that `Job::Processor#process` invokes as
   `call(job, data, message)` around `perform_job` (`job` is nil when the worker can't load the class, which
@@ -285,6 +294,7 @@ docker compose up nats
 | Dashboard stats built on them (`API::Stats.summary`) | `lib/cosmo/api/stats.rb` + `lib/cosmo/api/stats/` |
 | Batch grouping + callbacks | `lib/cosmo/batch.rb` + `lib/cosmo/api/batch.rb` |
 | Chains of batches | `lib/cosmo/chain.rb` + `lib/cosmo/chain/` |
+| Continuable jobs (steps, cursors) | `lib/cosmo/continuable.rb` + `lib/cosmo/continuable/` |
 | Cron schedules (NATS 2.14) | `lib/cosmo/api/cron.rb` + `lib/cosmo/api/cron/entry.rb` |
 | Concurrency limiter | `lib/cosmo/job/limit.rb` |
 | ActiveJob adapter + Railtie | `lib/cosmo/active_job/` + `lib/cosmo/railtie.rb` |
