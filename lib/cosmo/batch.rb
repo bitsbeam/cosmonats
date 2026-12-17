@@ -40,6 +40,10 @@ module Cosmo
   # when everything succeeds. Always call #jobs at least once, even with nothing
   # in it - a batch that never gets a #jobs call never closes and never fires.
   #
+  # A nested batch's id is a path: its parent's id, a dot, and its own id, so +Batch.new(bid: "rows", parent: "import")+
+  # is +import.rows+, and +Batch.new(bid: "import.rows")+ is the same batch. Creating a nested batch again, as a retried
+  # job does, links it to its parent only once.
+  #
   # You can pass your own bid instead of letting one be generated - useful
   # when something else (e.g. an ActiveRecord id) needs to match it:
   #
@@ -73,7 +77,7 @@ module Cosmo
   #
   # 2. A KV bucket (BUCKET, ttl'd so old batches clean themselves up):
   #
-  #      <bid>.meta               - { parent_id, created_at, description }, written once at creation
+  #      <bid>.meta               - { created_at, description, chain }, written once at creation
   #      <bid>.callback.success   - { class, opts } from #on(:success, ...)
   #      <bid>.callback.complete  - { class, opts } from #on(:complete, ...)
   #      <bid>.ready              - { total, succeeded, failed }, written once
@@ -81,6 +85,10 @@ module Cosmo
   #      <bid>.fired.success      - exists once the :success callback has run
   #      <bid>.fired.complete     - exists once the :complete callback has run
   #      <bid>.finalized          - exists once #finalize has run for this bid
+  #
+  #    A nested batch's keys sit under its parent's, as its bid is a path: +*.meta+ matches the batches without a
+  #    parent, +<bid>.*.meta+ a batch's children. Its meta is written once, with kv.create, after the parent's
+  #    counters, so it also marks the batch as linked.
   #
   #    The fired.* and finalized keys are write-once: kv.create raises if the
   #    key already exists. That's what stops the same callback (or the same
@@ -120,17 +128,39 @@ module Cosmo
       @kv ||= API::KV.new(BUCKET, ttl: Utils::Duration.parse(Config.batches.expiry), replicas: Config.services.num_replicas)
     end
 
+    # A handle to a batch that exists, writing nothing, unlike {#initialize}.
+    #
+    # @param bid [String] the batch's full id
+    # @return [Batch]
+    def self.find(bid)
+      allocate.tap do |batch|
+        batch.instance_variable_set(:@bid, bid)
+        batch.instance_variable_set(:@parent_id, Batch.parent(bid))
+      end
+    end
+
+    # @param bid [String] a batch id
+    # @return [String, nil] the parent's id taken from a nested batch's path, nil for a batch without a parent
+    def self.parent(bid)
+      bid.include?(".") ? bid[0...bid.rindex(".")] : nil
+    end
+
     attr_reader :bid, :parent_id, :description
 
-    # @param bid [String, nil] your own batch id instead of a generated one
+    # @param bid [String, nil] your own batch id instead of a generated one; with +parent:+ the batch's own part,
+    #   without it a full id, where a path names a nested batch
     # @param parent [String, nil] the enclosing batch's id
     # @param description [String, nil] free text, optionally with links, shown in the web UI
-    def initialize(bid: nil, parent: nil, description: nil)
-      @bid = bid || SecureRandom.hex(8)
-      @parent_id = parent
+    # @param chain [Array<Hash>, nil] the links of a {Chain} run, each its +name+ and +jobs+
+    # @raise [Cosmo::ArgumentError] when +bid+ holds a dot while +parent:+ is given
+    def initialize(bid: nil, parent: nil, description: nil, chain: nil)
+      raise ArgumentError, "batch id #{bid} can't hold a dot when parent: is given" if parent && bid&.include?(".")
+
+      @bid = parent ? "#{parent}.#{bid || SecureRandom.hex(8)}" : bid || SecureRandom.hex(8)
+      @parent_id = Batch.parent(@bid)
       @description = description
-      kv.set("#{@bid}.meta", Utils::Json.dump({ parent_id: @parent_id, created_at: Time.now.to_i, description: @description }))
-      link(@parent_id) if @parent_id
+      meta = Utils::Json.dump({ created_at: Time.now.to_i, description:, chain: }.compact)
+      @parent_id ? link(meta) : kv.set("#{@bid}.meta", meta)
     end
 
     # Every perform_async/perform_at/perform_in called inside this block
@@ -171,6 +201,17 @@ module Cosmo
         end
       end
     end
+
+    # Holds the batch open across jobs, the way #jobs does for its block: the batch can't finish until #release,
+    # however many times either is called. Don't combine it with a +jobs(retriable: true)+ block on the same batch.
+    #
+    # @return [void]
+    def hold = open_once
+
+    # Releases the slot #hold took, letting the batch finish once nothing else is pending.
+    #
+    # @return [void]
+    def release = close_once
 
     # Registers a callback for +event+ (:success or :complete). Can be
     # called before or after #jobs - if the batch already finished, it
@@ -237,7 +278,7 @@ module Cosmo
     # Bridges instance methods to the private class methods Dispatcher adds to Batch
     def counter = self.class.counter
     def kv = self.class.kv
-    def link(parent_id) = self.class.send(:link, parent_id)
+    def link(meta) = self.class.send(:link, bid, parent_id, meta)
     def release_pending(count = 1, msg_id: nil) = self.class.send(:release_pending, bid, by: count, msg_id:)
     def try_fire(event) = self.class.send(:try_fire, bid, event)
   end

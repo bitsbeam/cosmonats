@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "cosmo/web/helpers/application"
+require "cosmo/web/helpers/batches"
 require "cosmo/web/helpers/links"
 require "cosmo/web/helpers/markup"
 
@@ -8,6 +9,7 @@ module Cosmo
   class Web
     class Context
       include Helpers::Application
+      include Helpers::Batches
       include Helpers::Links
       include Helpers::Markup
 

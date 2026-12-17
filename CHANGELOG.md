@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Cosmo::Chain` lets a job's `perform` record chains, `chain [A, id], [B, id]` or `chain.link(A, id).link(B, id)`, whose links run one after another, each once every job of the link before it, fan-outs included, has finished
+- `Job#fan_out` enqueues jobs in a batch nested in the job's own batch, so that batch waits for them too
+- `Batch#hold` and `Batch#release` keep a batch open with no job in it, and `Batch.find` gets a batch by id
+- The web UI gives each batch its own page: a breadcrumb up to the top batch, and its nested batches, paginated, or a chain's links with their state
+
+### Changed
+
+- A nested batch's id is its parent's id, a dot and its own id (`import.rows`); an own id given with `parent:` can't hold a dot
+
+### Fixed
+
+- A retried job that creates its nested batch again (`Batch.new(bid:, parent:)`) no longer links it to the parent twice, which left the parent open forever
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

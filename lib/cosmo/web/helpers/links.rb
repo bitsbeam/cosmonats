@@ -19,20 +19,6 @@ module Cosmo
           %(<a #{attrs} href="#{h(url)}" target="_blank" rel="noopener noreferrer">#{h(jid)}</a>)
         end
 
-        # A batch ID: a link when +config.web.bid_link+ gives one for this batch, plain text otherwise.
-        #
-        # @param batch [Cosmo::API::Batch]
-        # @param attrs [String] extra HTML attributes for the element
-        # @return [String] the HTML
-        def bid_cell(batch, attrs: "")
-          bid = batch.bid
-          url = bid_url(bid:, parent_id: batch.parent_id, description: batch.description)
-          attrs = %(class="mono strong ellip#{" mute" unless url}" #{attrs})
-          return %(<span #{attrs}>#{h(bid)}</span>) unless url
-
-          %(<a #{attrs} href="#{h(url)}" target="_blank" rel="noopener noreferrer">#{h(bid)}</a>)
-        end
-
         # @param data [Hash] the job's payload, with +:stream+ when known
         # @return [String, nil] the http(s) URL +config.web.jid_link+ gives for the job, nil without one or on error
         def jid_url(data)

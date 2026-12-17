@@ -48,8 +48,9 @@ CLI → Engine → ThreadPool
   mounted, `Rack::Auth::Basic` standalone). It also has **no CSRF protection** yet, while exposing
   destructive routes (retry/delete dead jobs, pause streams, delete/run crons).
   `config.web.jid_link` (`Config::WebUI`; a `%{jid}`/`%{class}`/`%{stream}` URL template or a callable given the
-  payload) turns job IDs into links via `Helpers::Links#jid_cell`; `config.web.bid_link` does the same for batch IDs
-  (`bid_cell`; `%{bid}`/`%{parent_id}`, or a callable given `:bid`/`:parent_id`/`:description`); only http(s) URLs, errors fall back to text.
+  payload) turns job IDs into links via `Helpers::Links#jid_cell`; `config.web.bid_link` adds a link out next to a
+  batch's name (`Helpers::Batches#batch_link`, whose name links to the batch's own page;
+  `%{bid}`/`%{parent_id}`, or a callable given `:bid`/`:parent_id`/`:description`); only http(s) URLs, errors fall back to text.
 - **`Cosmo::Heartbeat`** (`lib/cosmo/heartbeat.rb`) — started by `Engine#run`; every 10s writes this process's
   details (`hostname-pid`, IP, cmdline, subscriptions, busy, `running`/`quiet`/`stopping`) to the `_cosmoprocesses` KV
   bucket via `API::Stats::Processes`, and one entry per job it's running (`Job::Processor#jobs`: jid, class, args cut
@@ -71,7 +72,22 @@ CLI → Engine → ThreadPool
 - **`Cosmo::Batch`** (`lib/cosmo/batch.rb`) — groups jobs and fires a `:success`/`:complete` callback when the group
   finishes; state lives in `Batch::Counters` (the `_cosmobatches` stream, `max_age` = `config.batches.expiry`, so an
   abandoned batch's counters expire with its KV state) plus a TTL'd KV bucket. Nested batches are created with
-  `Batch.new(parent: bid)`.
+  `Batch.new(parent: bid)`; a nested bid is the path `<parent>.<own>` (`Batch.parent` reads it, no lookup), so its keys
+  sit under the parent's: `*.meta` matches root batches, `<bid>.*.meta` a batch's children (`API::Batch#children`). The
+  nested meta is written with `kv.create` after the parent's counters (fixed msg ids), which links it once, so a retried
+  job can create it again.
+  `hold`/`release` keep a batch open (`open_once`/`close_once`); `Job#fan_out` is a nested batch, own id the jid (its first 16 characters when generated).
+  `API::Batch.finished` keeps, per Ruby process, what was read of finished batches (they no longer change). The Batches
+  page lists batches without a parent; each batch has its own page (`/batches/info?bid=`): a breadcrumb from its path,
+  its card, then its chain links or one page of its children (`API::Batch.page(parent:)`), each linking deeper.
+- **`Cosmo::Chain`** (`lib/cosmo/chain.rb`) — `include Cosmo::Chain` gives a job `chain(*links, key:, description:)`,
+  returning a `Chain::Run` (`link`, `on`) that only records links as data: job class name, args and `set` options, at
+  most `LINK_LIMIT` jobs a link. `Chain::Starter` (prepended) starts the recorded chains once `perform` returns, inside
+  the job's `fan_out` batch (`<jid>`): each run `<jid>.<key>` is held, its meta `chain:` stores the links and jobs
+  (`API::Batch#chain` gives their states), and link batches `<run>.<link>` are created when they start, their jobs
+  getting fixed jids (the link's bid with `-` for `.`, then `-<n>`). `Chain::Advance`, each link batch's `:complete`
+  callback, reads the next link from the run's meta and starts it, or releases the run after the last link or a
+  failure. The recording job's code never runs again.
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise
@@ -268,6 +284,7 @@ docker compose up nats
 | API base classes (KV bucket, counter, TTL'd registry) | `lib/cosmo/api/{kv,counter,registry}.rb` |
 | Dashboard stats built on them (`API::Stats.summary`) | `lib/cosmo/api/stats.rb` + `lib/cosmo/api/stats/` |
 | Batch grouping + callbacks | `lib/cosmo/batch.rb` + `lib/cosmo/api/batch.rb` |
+| Chains of batches | `lib/cosmo/chain.rb` + `lib/cosmo/chain/` |
 | Cron schedules (NATS 2.14) | `lib/cosmo/api/cron.rb` + `lib/cosmo/api/cron/entry.rb` |
 | Concurrency limiter | `lib/cosmo/job/limit.rb` |
 | ActiveJob adapter + Railtie | `lib/cosmo/active_job/` + `lib/cosmo/railtie.rb` |

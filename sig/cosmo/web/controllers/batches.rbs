@@ -2,9 +2,23 @@ module Cosmo
   class Web
     module Controllers
       class Batches < Application
+        BID_FORMAT: Regexp
+
         def index: () -> Web::response
 
+        def info: () -> Web::response
+
         def _table: () -> Web::response
+
+        private
+
+        def bid: () -> ::String?
+
+        def view: () -> ::String
+
+        def query: () -> ::Hash[::Symbol, untyped]
+
+        def cursor: (::String name) -> ::Integer?
       end
     end
   end

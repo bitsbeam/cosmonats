@@ -44,17 +44,24 @@ module Cosmo
       # failure in this batch as one failure for the parent. Same shape as
       # #notify - the child's bid just stands in for a jid here.
       def parent_propagate(bid, failed:)
-        meta = Utils::Json.parse(kv.get("#{bid}.meta")&.value)
-        parent_id = meta && meta[:parent_id]
+        parent_id = Batch.parent(bid)
         return unless parent_id
 
         notify(parent_id, bid, success: failed.zero?)
       end
 
-      # Adds this batch as one job of the parent batch.
-      def link(parent_id)
-        counter.increment!("#{parent_id}.total")
-        counter.increment!("#{parent_id}.pending")
+      # Adds this batch as one job of the parent batch, once: a job that is retried creates its nested batch again,
+      # and linking it twice would leave the parent waiting on a slot the child never releases. Like
+      # Batch#open_once, the fixed Nats-Msg-Ids cover a rerun inside the counters stream's duplicate_window, and the
+      # meta, written once after them, every rerun after it.
+      def link(bid, parent_id, meta)
+        return if kv.get("#{bid}.meta")
+
+        counter.increment!("#{parent_id}.total", msg_id: "batch.#{bid}.link.total")
+        counter.increment!("#{parent_id}.pending", msg_id: "batch.#{bid}.link.pending")
+        kv.create("#{bid}.meta", meta)
+      rescue NATS::KeyValue::KeyWrongLastSequenceError
+        nil
       end
 
       # Fires the callback for +event+, if one is registered and the batch is

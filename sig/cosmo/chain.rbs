@@ -1,0 +1,38 @@
+module Cosmo
+  module Chain
+    LINK_FORMAT: Regexp
+
+    LINK_LIMIT: Integer
+
+    LABEL_LIMIT: Integer
+
+    def self.included: (Class base) -> void
+
+    def self.label: (Class klass, Array[untyped] args) -> ::String
+
+    def self.link: (::String run, Hash[Symbol, untyped] link) -> void
+
+    def self.enqueue: (Hash[Symbol, untyped] job, ::String jid) -> ::String?
+
+    module Starter
+      @chain_runs: Array[Run]
+
+      def perform: (*untyped args) -> untyped
+    end
+
+    @chain_runs: Array[Run]?
+
+    def chain: (*Array[untyped] links, ?key: (::String | ::Integer)?, ?description: ::String?) -> Run
+
+    private
+
+    def start_chains: (Array[untyped] args) -> void
+
+    def batch_of_chains: () -> ::String
+
+    # provided by Job
+    def jid: () -> ::String?
+
+    def fan_out: (?description: ::String?) { () -> untyped } -> Batch
+  end
+end

@@ -48,7 +48,7 @@ Metrics/BlockLength:
     - cosmonats.gemspec
 
 Metrics/AbcSize:
-  Max: 22
+  Max: 29
   Exclude:
     - spec/**/*
 

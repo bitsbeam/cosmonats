@@ -89,6 +89,7 @@ module Cosmo
                  in [:get,    "/metrics/_panel"]        then [Controllers::Metrics,   :_panel]
                  in [:get,    "/batches"]               then [Controllers::Batches,   :index]
                  in [:get,    "/batches/_table"]        then [Controllers::Batches,   :_table]
+                 in [:get,    "/batches/info"]          then [Controllers::Batches,   :info]
                  in [:get,    "/assets/htmx.min.js.gz"] then serve("htmx.2.0.8.min.js.gz",
                                                                    "application/javascript",
                                                                    { "content-encoding" => "gzip" })

@@ -1,0 +1,23 @@
+module Cosmo
+  class Web
+    module Helpers
+      module Batches
+        STEPS: ::Integer
+
+        def steps: (Array[API::Batch::Link] links) -> Array[API::Batch::Link]
+
+        def batch_status: (API::Batch batch) -> [::String, ::String]
+
+        def link_status: (Symbol state) -> [::String, ::String]
+
+        def nested: (API::Batch batch) -> ::Integer
+
+        def batch_path: (::String bid, ?::String? view) -> ::String
+
+        def batch_link: (API::Batch batch, ?label: ::String, ?view: ::String?) -> ::String
+
+        def batch_trail: (::String bid) -> Array[[::String, ::String]]
+      end
+    end
+  end
+end

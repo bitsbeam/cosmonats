@@ -1,0 +1,40 @@
+<% b = @b -%>
+<% if b -%>
+  <% stats = b.stats -%>
+  <% total = stats[:total].to_i -%>
+  <% failed = stats[:failed].to_i -%>
+  <% done = total - stats[:pending].to_i -%>
+  <% status, tone = @state ? link_status(@state) : batch_status(b) -%>
+  <% links = b.chain -%>
+  <% count = nested(b) -%>
+  <div class="trow hover t-batches">
+    <div class="stack">
+      <div class="bid"><%= batch_link(b, label: @label || b.bid, view: @view) %></div>
+      <% if b.description && !@state -%><span class="batch-desc ellip"><%= description_html(b.description) %></span><% end -%>
+      <% if links -%><span class="steps"><% shown = @head ? links : steps(links) -%><% shown.each do |l| -%><span style="--tone:<%= link_status(l.state).last %>"><%= h(l.name) %></span><% end -%><% if links.size > shown.size -%><span class="more">+<%= links.size - shown.size %></span><% end -%></span><% end -%>
+      <% if count.positive? -%><a class="kids-link mono" href="<%= h(batch_path(b.bid, @view)) %>"><%= compact_number(count) %> nested &rarr;</a><% end -%>
+    </div>
+    <span class="pill" style="--tone:<%= tone %>"><%= status %></span>
+    <div class="stack" style="gap:4px">
+      <span class="mono" style="font-size:12px"><%= total.positive? ? (done * 100 / total).clamp(0, 100) : 0 %>% · <%= compact_number(done) %> / <%= compact_number(total) %></span>
+      <div class="progress">
+        <% if total.positive? -%>
+          <i style="width:<%= (stats[:succeeded].to_i * 100.0 / total).round(2) %>%;background:<%= hue(b.bid) %>"></i>
+          <% if failed.positive? -%><i style="width:<%= [failed * 100.0 / total, 0.6].max.round(2) %>%;background:var(--err)"></i><% end -%>
+        <% end -%>
+      </div>
+    </div>
+    <span class="num"><%= format_numbers(stats[:succeeded]) %></span>
+    <span class="num" style="color:<%= failed.positive? ? 'var(--err)' : 'var(--faint)' %>"><%= format_numbers(failed) %></span>
+    <span class="num"><%= format_numbers(stats[:pending]) %></span>
+    <span class="mute"><%= b.created_at ? "#{elapsed(b.created_at)} ago" : '—' %></span>
+    <span class="mute"><%= b.duration ? duration(b.duration * 1000) : '—' %></span>
+  </div>
+<% else -%>
+  <% status, tone = link_status(@state) -%>
+  <div class="trow t-batches">
+    <span class="mono strong ellip faint"><%= h(@label) %></span>
+    <span class="pill" style="--tone:<%= tone %>"><%= status %></span>
+    <span></span><span class="num faint">—</span><span class="num faint">—</span><span class="num faint">—</span><span class="mute">—</span><span class="mute">—</span>
+  </div>
+<% end -%>

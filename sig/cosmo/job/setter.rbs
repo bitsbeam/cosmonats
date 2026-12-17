@@ -3,6 +3,10 @@ module Cosmo
     class Setter
       OPTIONS: Array[Symbol]
 
+      attr_reader job_class: ClassMethods
+
+      attr_reader options: Hash[Symbol, untyped]
+
       @job_class: ClassMethods
       @jid: ::String?
       @jids: (Array[::String] | ^(Array[untyped]) -> ::String)?

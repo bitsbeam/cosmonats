@@ -204,4 +204,96 @@ RSpec.describe Cosmo::Job do
       expect(stream_size("default")).to eq(0)
     end
   end
+
+  describe "#fan_out" do
+    let(:pool)      { Cosmo::Utils::ThreadPool.new(5) }
+    let(:processor) { Cosmo::Job::Processor.new(pool, Concurrent::AtomicBoolean.new, {}, quiet: Concurrent::AtomicBoolean.new) }
+    let(:results)   { Results.instance }
+
+    before do
+      Cosmo::Config.load("spec/support/cosmo.yml")
+      ENV["COSMO_JOBS_SCHEDULER_FETCH_TIMEOUT"] = "0.5"
+      create_streams(Cosmo::Config.dig(:setup, :jobs))
+      processor.run
+
+      stub_const("ChunkJob", Class.new do
+        include Cosmo::Job
+
+        options stream: :default, retry: 0
+
+        def perform(tag)
+          sleep 0.3
+          Results.instance << { tag: tag }
+        end
+      end)
+
+      stub_const("FanOutCallback", Class.new do
+        def on_complete(status, _opts) = Results.instance << { event: :complete, bid: status[:bid], stats: status.except(:bid) }
+      end)
+    end
+
+    after do
+      processor.stop
+      ENV.delete("COSMO_JOBS_SCHEDULER_FETCH_TIMEOUT")
+    end
+
+    it "keeps the job's batch open until the jobs it fans out finish" do
+      stub_const("FanningJob", Class.new do
+        include Cosmo::Job
+
+        options stream: :default, retry: 0
+
+        def perform = fan_out { %w[a b c].each { |t| ChunkJob.perform_async(t) } }
+      end)
+
+      batch = Cosmo::Batch.new
+      batch.jobs { FanningJob.perform_async }
+      batch.on(:complete, FanOutCallback)
+
+      wait_until(timeout: 10) { results.any? { _1[:event] == :complete } }
+      expect(results.filter_map { _1[:tag] }).to contain_exactly("a", "b", "c")
+      expect(results.last[:event]).to eq(:complete)
+      expect(results.last[:stats]).to include(total: 2, succeeded: 2, failed: 0)
+    end
+
+    it "reopens the same batch when the job is retried" do
+      stub_const("RetriedFanningJob", Class.new do
+        include Cosmo::Job
+
+        options stream: :default, retry: 1, retry_in: ->(*) { 0.1 }
+
+        def perform
+          fan_out { ChunkJob.set(jid: "#{jid}-chunk").perform_async("chunk") }
+          raise "worker died" if attempt == 1
+        end
+      end)
+
+      batch = Cosmo::Batch.new
+      batch.jobs { RetriedFanningJob.perform_async }
+      batch.on(:complete, FanOutCallback)
+
+      wait_until(timeout: 10) { results.any? { _1[:event] == :complete } }
+      expect(results.last[:stats]).to include(total: 2, succeeded: 2, failed: 0)
+      expect(results.count { _1[:tag] == "chunk" }).to eq(1)
+    end
+
+    it "names its batch after the first 16 characters of a generated jid" do
+      job = ChunkJob.new
+      job.jid = "0123456789abcdef01234567"
+
+      expect(job.fan_out { nil }.bid).to eq("0123456789abcdef")
+    end
+
+    it "returns a batch of its own, named after the whole jid, when the job is in no batch and has its own jid" do
+      job = ChunkJob.new
+      job.jid = "lonely"
+
+      batch = job.fan_out { ChunkJob.perform_async("x") }
+
+      expect(batch.bid).to eq("lonely")
+      expect(batch.parent_id).to be_nil
+      expect(Cosmo::API::Batch.new(batch.bid).description).to eq("ChunkJob")
+      expect(Cosmo::API::Batch.new(batch.bid).stats).to include(total: 1)
+    end
+  end
 end

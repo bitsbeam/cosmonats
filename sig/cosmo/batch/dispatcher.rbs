@@ -11,7 +11,7 @@ module Cosmo
 
       def parent_propagate: (::String bid, failed: ::Integer) -> void
 
-      def link: (::String parent_id) -> void
+      def link: (::String bid, ::String parent_id, ::String meta) -> void
 
       def try_fire: (::String bid, Symbol event, ?stats: Hash[Symbol, untyped]?) -> void
 

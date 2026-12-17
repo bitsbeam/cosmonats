@@ -1,0 +1,44 @@
+<% b = @b -%>
+<% stats = b.stats -%>
+<% total = stats[:total].to_i -%>
+<% succeeded = stats[:succeeded].to_i -%>
+<% failed = stats[:failed].to_i -%>
+<% done = total - stats[:pending].to_i -%>
+<% status, tone = if !b.ready? then ['open', 'var(--acc)'] elsif failed.positive? then ['complete with failures', 'var(--warn)'] else ['success', 'var(--ok)'] end -%>
+<% callbacks = b.callbacks.compact -%>
+<% links = b.chain -%>
+<% count = nested(b) -%>
+<section class="card batch<%= ' batch-head' if @head %>">
+  <div class="batch-top">
+    <div class="stack" style="flex:1;gap:4px">
+      <div class="bid"><%= batch_link(b, label: @label || b.bid, view: @view) %></div>
+      <div class="small-mono ellip">
+        started <%= b.created_at ? "#{elapsed(b.created_at)} ago" : '—' %><% if b.duration -%> · took <%= duration(b.duration * 1000) %><% end -%>
+      </div>
+      <% if b.description -%><div class="batch-desc"><%= description_html(b.description) %></div><% end -%>
+      <% if links -%><span class="steps"><% shown = @head ? links : steps(links) -%><% shown.each do |l| -%><span style="--tone:<%= link_status(l.state).last %>"><%= h(l.name) %></span><% end -%><% if links.size > shown.size -%><span class="more">+<%= links.size - shown.size %></span><% end -%></span><% end -%>
+    </div>
+    <span class="pill" style="--tone:<%= tone %>"><%= status %></span>
+  </div>
+  <div class="batch-pct">
+    <b><%= total.positive? ? (done * 100 / total).clamp(0, 100) : 0 %>%</b>
+    <span class="mono mute" style="font-size:11.5px"><%= compact_number(done) %> / <%= compact_number(total) %></span>
+    <% if count.positive? && !@head -%><a class="kids-link mono" href="<%= h(batch_path(b.bid, @view)) %>"><%= compact_number(count) %> nested &rarr;</a><% end -%>
+  </div>
+  <div class="progress">
+    <% if total.positive? -%>
+      <i style="width:<%= (succeeded * 100.0 / total).round(2) %>%;background:<%= hue(b.bid) %>"></i>
+      <% if failed.positive? -%><i style="width:<%= [failed * 100.0 / total, 0.6].max.round(2) %>%;background:var(--err)"></i><% end -%>
+    <% end -%>
+  </div>
+  <div class="batch-foot">
+    <span><span class="num" style="color:var(--ink)"><%= format_numbers(succeeded) %></span> succeeded</span>
+    <span><span class="num" style="color:var(--err)"><%= format_numbers(failed) %></span> failed</span>
+    <span><span class="num" style="color:var(--ink)"><%= format_numbers(stats[:pending]) %></span> pending</span>
+    <% if callbacks.any? -%>
+      <span class="cb">
+        <% callbacks.each do |event, callback| -%><span>on_<%= event %> → <%= h(callback[:class]) %></span><% end -%>
+      </span>
+    <% end -%>
+  </div>
+</section>

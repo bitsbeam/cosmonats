@@ -16,6 +16,10 @@ module Cosmo
 
     def self.kv: () -> API::KV
 
+    def self.find: (::String bid) -> Batch
+
+    def self.parent: (::String bid) -> ::String?
+
     @bid: ::String
     @parent_id: ::String?
     @description: ::String?
@@ -26,7 +30,11 @@ module Cosmo
 
     attr_reader description: ::String?
 
-    def initialize: (?bid: ::String?, ?parent: ::String?, ?description: ::String?) -> void
+    def initialize: (?bid: ::String?, ?parent: ::String?, ?description: ::String?, ?chain: Array[Hash[Symbol, untyped]]?) -> void
+
+    def hold: () -> void
+
+    def release: () -> void
 
     def jobs: [T] () { () -> T } -> T
 
@@ -42,7 +50,7 @@ module Cosmo
 
     def kv: () -> API::KV
 
-    def link: (::String parent_id) -> void
+    def link: (::String meta) -> void
 
     def release_pending: (?Integer count) -> void
 
