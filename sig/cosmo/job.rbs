@@ -49,6 +49,8 @@ module Cosmo
 
     def perform: (*untyped) -> untyped
 
+    def fan_out: (?description: ::String?) { () -> untyped } -> Batch
+
     def logger: () -> untyped
   end
 end

@@ -215,6 +215,24 @@ module Cosmo
       raise NotImplementedError, "#{self.class}#perform must be implemented"
     end
 
+    # Enqueues the jobs in the block as a batch nested in this job's own batch, so that batch only finishes once they
+    # have finished too. Outside a batch it is a batch of its own. The batch's own id comes from the jid, its first 16
+    # characters when Cosmo generated it, the whole jid when you set your own, so a retried job reopens the same batch
+    # instead of adding another one to its parent. A retry runs the block again, though: give the jobs in it fixed
+    # jids, or it enqueues them twice.
+    #
+    #   def perform(account_id)
+    #     fan_out { order_pages(account_id).each { |p| ImportPageJob.set(jid: "#{jid}-#{p}").perform_async(account_id, p) } }
+    #   end
+    #
+    # @param description [String, nil] shown for the batch in the web UI, the job's class name by default
+    # @yieldreturn [Object]
+    # @return [Batch] the nested batch
+    def fan_out(description: self.class.name, &)
+      bid = jid.match?(/\A\h{24}\z/) ? jid[0, 16] : jid
+      Batch.new(bid:, parent: batch_id, description:).tap { |b| b.jobs(retriable: true, &) }
+    end
+
     # @return [::Logger]
     def logger
       Logger.instance

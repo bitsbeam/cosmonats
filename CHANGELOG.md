@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Job#fan_out` enqueues jobs in a batch nested in the job's own batch, so that batch waits for them too
 - `Batch#hold` and `Batch#release` keep a batch open with no job in it, and `Batch.find` gets a batch by id
 
 ### Changed

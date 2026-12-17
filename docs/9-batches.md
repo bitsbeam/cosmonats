@@ -101,6 +101,31 @@ batch.hold
 Cosmo::Batch.find("nightly").release
 ```
 
+## Fanning out from a job: `fan_out`
+
+`fan_out` is the short form of a sub-batch: the jobs enqueued in its block join a batch nested in the job's own batch,
+so that batch only finishes once they have finished too. Without it, the jobs a job enqueues belong to no batch, and its
+batch finishes as soon as the job itself does, while they are still running.
+
+```ruby
+class ImportOrdersJob
+  include Cosmo::Job
+
+  def perform(account_id)
+    fan_out do
+      order_pages(account_id).each { |page| ImportPageJob.set(jid: "#{jid}-#{page}").perform_async(account_id, page) }
+    end
+  end
+end
+```
+
+- The sub-batch's own id comes from the job's jid: its first 16 characters when Cosmo generated the jid, the whole jid
+  when you set your own. A retried job reopens the same sub-batch instead of adding a second one.
+- A retry runs the block again, though: like with `retriable: true`, give the jobs fixed ids, or the retry enqueues them
+  twice.
+- In a job that belongs to no batch, `fan_out` makes a batch of its own. It returns the batch, so you can add callbacks
+  with `#on`.
+
 ## Notes
 
 - Batch tracking data (pending counts, callbacks, results) expires automatically after

@@ -75,7 +75,7 @@ CLI → Engine → ThreadPool
   sit under the parent's: `*.meta` matches root batches, `<bid>.*.meta` a batch's children. The
   nested meta is written with `kv.create` after the parent's counters (fixed msg ids), which links it once, so a retried
   job can create it again.
-  `hold`/`release` keep a batch open (`open_once`/`close_once`).
+  `hold`/`release` keep a batch open (`open_once`/`close_once`); `Job#fan_out` is a nested batch, own id the jid (its first 16 characters when generated).
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise
