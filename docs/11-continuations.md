@@ -44,11 +44,51 @@ Add `include Cosmo::Continuable` to a job, next to `include Cosmo::Job`. It give
 `perform` is split into steps. Each step has a name, unique within the job. When the job resumes, the steps it
 finished are skipped, and the step it stopped in runs again from where it got to.
 
-A step is the job's method with the same name, which can take the step as its argument. A short step can be a block
-instead:
+`step` takes:
+
+- `name`, a symbol unique within the job. It names the step in the job's saved progress.
+- `start:`, optional, the step's first cursor (see [Cursors](#cursors)). It's `nil` by default.
+- a block, optional. Without one, the step calls the job's method with the same name.
+
+A step's method takes no argument, or one: the step, to read and save its cursor. A method that takes more raises
+`Cosmo::ArgumentError`:
 
 ```ruby
-step(:notify) { ImportMailer.finished(@account).deliver_later }
+def perform(account_id)
+  @account = Account.find(account_id)
+
+  step :download            # calls download
+  step :import, start: 0    # calls import(step), step.cursor starts at 0
+end
+
+def download
+  @account.download_files
+end
+
+def import(step)
+  @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+    order.import!
+    step.set!(order.id)
+  end
+end
+```
+
+A block works the same way: it can ignore the step, or take it as its argument. The block runs inside `perform`, so it
+can use `perform`'s arguments directly:
+
+```ruby
+def perform(account_id)
+  account = Account.find(account_id)
+
+  step(:download) { account.download_files }
+
+  step :import, start: 0 do |step|
+    account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+      order.import!
+      step.set!(order.id)
+    end
+  end
+end
 ```
 
 Steps run in the order `perform` reaches them. If you change a job's steps while some of its jobs are waiting to
@@ -56,7 +96,8 @@ resume, a resumed job that meets a step other than the one it stopped in raises 
 
 ## Cursors
 
-A step that walks through a list keeps a cursor: how far it got. The block gets the step, with these methods:
+A step that walks through a list keeps a cursor: how far it got. The step given to a step's method or block has these
+methods:
 
 - `step.cursor` is where the step got to: its `start:` value at first, then whatever was last given to `set!`.
 - `step.set!(value)` saves a new cursor, such as the id of the last record done.
