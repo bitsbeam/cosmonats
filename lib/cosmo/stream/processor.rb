@@ -29,7 +29,7 @@ module Cosmo
         @configs.each { @consumers << subscribe(nil, _1) }
       end
 
-      def process(messages, processor) # rubocop:disable Metrics/AbcSize
+      def process(messages, processor)
         metadata = messages.last.metadata
         serializer = processor.class.default_options.dig(:publisher, :serializer)
         messages = messages.map { Message.new(_1, serializer:) }
