@@ -99,7 +99,7 @@ resume, a resumed job that meets a step other than the one it stopped in raises 
 A step that walks through a list keeps a cursor: how far it got. The step given to a step's method or block has these
 methods:
 
-- `step.cursor` is where the step got to: its `start:` value at first, then whatever was last given to `set!`.
+- `step.cursor` is where the step got to: its `start:` value at first, then the last value given to `set!`.
 - `step.set!(value)` saves a new cursor, such as the id of the last record done.
 - `step.advance!` moves the cursor one further (`cursor + 1`), and `step.advance!(from: id)` sets it one past `id`.
 - `step.checkpoint!` gives the job a chance to stop, without moving the cursor.
@@ -134,8 +134,8 @@ a cursor:
 | The shutdown timed out             | Retries the job from the progress it saved last  | a failure    |
 | `limit: { duration: }` ran out     | Retries the job from the progress it saved last  | a failure    |
 
-Failures add up over the whole job, so `retry: 5` means 5 failures in total, however often the job resumed in
-between. `attempt` and the `retry_in` handler see that total too.
+Failures add up over the whole job. With `retry: 5`, the job is given up on after 5 failures in total, even if it
+resumed many times in between. `attempt` and the `retry_in` handler count the same way.
 
 Resumptions have a limit too: `resumptions:`, 100 by default. A job resumed more often than that goes to the dead
 letter queue with `Cosmo::ResumeLimitError`, so a job that keeps failing a little further on doesn't loop forever.
