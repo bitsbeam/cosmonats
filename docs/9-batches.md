@@ -1,9 +1,6 @@
 # Batches
 
-Group jobs together and fire a callback once every one of them has finished. The registered class
-is plain Ruby — it implements `on_complete(status, opts)` / `on_success(status, opts)`, not
-`perform` — and runs on the job worker pool, not inline on whichever thread finalized the batch.
-`status` is `{ bid:, total:, succeeded:, failed: }` and `opts` is whatever you passed to `#on`.
+A batch groups jobs together and runs a callback once all of them have finished.
 
 ```ruby
 batch = Cosmo::Batch.new
@@ -11,8 +8,8 @@ batch.jobs do
   ImportJob.perform_async(1)
   ImportJob.perform_async(2)
 end
-batch.on(:complete, NotifyUser, user_id: 1)  # fires once every job has finished, pass or fail
-batch.on(:success, NotifyUser, user_id: 1)   # fires only if none of them failed
+batch.on(:complete, NotifyUser, user_id: 1)  # runs once every job has finished, whether it passed or failed
+batch.on(:success, NotifyUser, user_id: 1)   # runs only if none of them failed
 
 class NotifyUser
   def on_complete(status, opts)
@@ -25,18 +22,33 @@ class NotifyUser
 end
 ```
 
-- `#jobs` is the only place membership is tracked — jobs enqueued outside the block aren't part of
-  the batch. Call it at least once (an empty block is fine) to close the batch.
-- `:complete` always fires once every job is done. `:success` fires only if none were dead-lettered
-  or dropped after exhausting retries. Both can be registered before or after `#jobs` — a callback
-  registered after the batch has already finished still fires.
+The callback is a plain Ruby class, not a job: it has an `on_complete` or `on_success` method instead of `perform`.
+Cosmo runs it on the job workers, not on the thread that happened to finish the batch. It gets two arguments:
+
+- `status`: the batch id and its counts, `{ bid:, total:, succeeded:, failed: }`.
+- `opts`: the options you passed to `on`, such as `user_id: 1` above.
+
+## Adding jobs
+
+Only jobs enqueued inside a `jobs` block join the batch. A job enqueued anywhere else isn't part of it.
+
+Call `jobs` at least once, even with an empty block. A batch that never gets a `jobs` call never finishes.
+
+## Callbacks
+
+- `:complete` runs once every job has finished, whether it passed or failed.
+- `:success` runs only if no job failed for good, that is, none was dead-lettered or dropped after its retries.
+
+You can register a callback before or after calling `jobs`. A callback registered after the batch has already
+finished still runs.
 
 ## Retried jobs: `jobs(retriable: true)`
 
-`batch.jobs` keeps the batch open while its block runs, and lets the batch finish when the block ends. If the job
-running the block is stopped halfway, for example by a deploy, and retried, that breaks: the batch finishes after the
-jobs published so far and ignores the ones the retry publishes. Pass `retriable: true` in that case, and give the jobs
-fixed ids so the retry doesn't enqueue the same job twice:
+`jobs` keeps the batch open while its block runs, and lets it finish when the block ends. That breaks when the job
+running the block is stopped halfway, for example by a deploy, and then retried. The batch finishes as soon as the jobs
+published so far are done, and it ignores the jobs the retry publishes.
+
+In that case, pass `retriable: true`, and give the jobs fixed ids, so the retry doesn't enqueue the same job twice:
 
 ```ruby
 class SliceJob
@@ -54,45 +66,47 @@ class SliceJob
 end
 ```
 
-Say `SliceJob` has 6 rows, and it is stopped after publishing 3 of them. Then it is retried:
+Say `SliceJob` has 6 rows. It's stopped after publishing 3 of them, and then it's retried:
 
 | | `jobs { }` | `jobs(retriable: true) { }` |
 |---|---|---|
 | First run, stopped halfway | the batch finishes once the 3 published jobs are done | the batch stays open |
-| Retry | publishes rows 4-6, but the batch is already finished | skips rows 1-3, publishes rows 4-6 |
-| `:complete` callback | fires once, early, with `total: 3` | fires once, after all 6 rows, with `total: 6` |
-| Jobs 4-6 failing | not counted | counted in `failed` |
+| Retry | publishes rows 4-6, but the batch has already finished | skips rows 1-3, publishes rows 4-6 |
+| `:complete` callback | runs once, too early, with `total: 3` | runs once, after all 6 rows, with `total: 6` |
+| Rows 4-6 failing | not counted | counted in `failed` |
 
-The block runs again on every retry, so only use `retriable: true` in jobs that are retried. A block that raises
-without a retry leaves the batch open. Use it for one `jobs` call per batch.
+The block runs again on every retry, so use `retriable: true` only in jobs that are retried. If the block raises and
+the job isn't retried, the batch stays open. Use it for one `jobs` call per batch.
 
 ## Nested batches
 
-A running job can spawn its own sub-batch, which counts as one pending unit of its parent and propagates any failure
-upward as a single failure unit:
+A running job can start a batch of its own, nested in the batch the job belongs to:
 
 ```ruby
 class ImportJob
   include Cosmo::Job
 
   def perform(account_id)
-    sub_batch = Cosmo::Batch.new(parent: batch_id)  # batch_id is this job's own batch, if any
+    sub_batch = Cosmo::Batch.new(parent: batch_id)  # batch_id is the batch this job belongs to, if any
     sub_batch.jobs { SyncRecordJob.perform_async(account_id) }
   end
 end
 ```
 
-A nested batch's id is its parent's id, a dot and its own id: `Batch.new(bid: "rows", parent: "import")` is
-`import.rows`, and the web UI lists it on its parent's page. Its own id can't hold a dot. Without `bid:`, the own id is
-random.
+The parent counts the nested batch as one job. It waits for the nested batch to finish, and if anything in the nested
+batch fails, the parent counts one failure.
 
-A job that is retried creates its sub-batch again. With the same `bid:` it is linked to the parent once, so the parent
-doesn't wait for it twice.
+A nested batch's id is its parent's id, a dot and its own id. For example, `Batch.new(bid: "rows", parent: "import")`
+has the id `import.rows`. Its own id can't contain a dot. If you don't pass `bid:`, the own id is random. The web UI
+shows a nested batch on its parent's page.
+
+When a job is retried, it creates its nested batch again. If it passes the same `bid:` each time, the nested batch is
+added to its parent only once, so the parent doesn't wait for it twice.
 
 ## Holding a batch open
 
-`hold` keeps a batch open with no job in it, for jobs or nested batches you add over time, and `release` lets it
-finish once everything added has finished. Both count once, however often they are called:
+`hold` keeps a batch open even with no jobs in it, so you can add jobs or nested batches over time. `release` lets the
+batch finish once everything added to it has finished. Each counts only once, however often you call it:
 
 ```ruby
 batch = Cosmo::Batch.new(bid: "nightly")
@@ -101,11 +115,13 @@ batch.hold
 Cosmo::Batch.find("nightly").release
 ```
 
+Don't use `hold` and `jobs(retriable: true)` on the same batch.
+
 ## Fanning out from a job: `fan_out`
 
-`fan_out` is the short form of a sub-batch: the jobs enqueued in its block join a batch nested in the job's own batch,
-so that batch only finishes once they have finished too. Without it, the jobs a job enqueues belong to no batch, and its
-batch finishes as soon as the job itself does, while they are still running.
+A job that enqueues other jobs usually finishes right away, while those jobs are still running. If the job is in a
+batch, that batch can then finish too early. `fan_out` fixes this: the jobs enqueued in its block join a batch nested
+in the job's batch, so the job's batch waits for them too.
 
 ```ruby
 class ImportOrdersJob
@@ -119,20 +135,21 @@ class ImportOrdersJob
 end
 ```
 
-- The sub-batch's own id comes from the job's jid: its first 16 characters when Cosmo generated the jid, the whole jid
-  when you set your own. A retried job reopens the same sub-batch instead of adding a second one.
-- A retry runs the block again, though: like with `retriable: true`, give the jobs fixed ids, or the retry enqueues them
-  twice.
-- In a job that belongs to no batch, `fan_out` makes a batch of its own. It returns the batch, so you can add callbacks
-  with `#on`.
+- The nested batch's id comes from the job's jid. If Cosmo generated the jid, it uses its first 16 characters. If you
+  set your own jid, it uses the whole jid. Either way, a retried job reopens the same nested batch instead of adding a
+  second one.
+- A retry runs the block again, so give the jobs fixed ids, as with `retriable: true`. Otherwise the retry enqueues
+  them twice.
+- In a job that isn't in any batch, `fan_out` creates a batch of its own. It returns that batch, so you can add
+  callbacks with `on`.
 
-To run groups of jobs one after another, each waiting for everything the one before fanned out, see
+To run groups of jobs one after another, where each group waits for everything the group before it fanned out, see
 [Chains](22-chains.md).
 
 ## Notes
 
-- Batch tracking data (pending counts, callbacks, results) expires automatically after
-  `config.batches.expiry` (default: 3 days), set in `Cosmo.configure`.
-- Open and finished batches — with pending/succeeded/failed counts — are listed live on the web UI's **Batches** page.
-- Only `Cosmo::Job`-based jobs are tracked; the ActiveJob adapter doesn't currently participate in
-  batches (see [Active Job](15-active-job.md)).
+- Cosmo deletes a batch's tracking data (pending counts, callbacks, results) after `config.batches.expiry`, 3 days by
+  default. Set it in `Cosmo.configure`.
+- The web UI's **Batches** page lists open and finished batches live, with their pending, succeeded and failed counts.
+- Only `Cosmo::Job` jobs can join a batch. Jobs sent through the ActiveJob adapter can't yet (see
+  [Active Job](15-active-job.md)).
