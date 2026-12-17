@@ -142,3 +142,4 @@ A few things follow from this:
   chains are done.
 - Don't call `fan_out` in a job that starts chains. Both would use the job's batch.
 - A link's jobs get fixed jids, so a retry never enqueues them twice.
+- A run's page in the web UI lists every link with its state: done, failed, running, waiting or skipped.

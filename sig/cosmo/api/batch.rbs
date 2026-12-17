@@ -3,7 +3,53 @@ module Cosmo
     class Batch
       LIMIT: ::Integer
 
+      FINISHED_LIMIT: ::Integer
+
+      class Finished
+        @limit: ::Integer
+        @lock: Thread::Mutex
+        @entries: Hash[::String, Hash[Symbol, untyped]]
+
+        def initialize: (::Integer limit) -> void
+
+        def remember: (::String bid, Symbol key) { () -> [untyped, bool] } -> untyped
+
+        def size: () -> ::Integer
+
+        private
+
+      @snapshot: Hash[Symbol, untyped]?
+
+      def snapshot: () -> Hash[Symbol, untyped]?
+
+      def lasting: [T] (Symbol key) { () -> T } -> T
+
+      def links: (Array[::String] names) -> Array[Link]
+
+        def store: (::String bid, Symbol key, untyped value) -> void
+      end
+
+      class Page < Struct[untyped]
+        attr_accessor batches: Array[Batch]
+        attr_accessor newer: ::Integer?
+        attr_accessor older: ::Integer?
+      end
+
+      class Link < Struct[untyped]
+        attr_accessor name: ::String
+        attr_accessor state: Symbol
+        attr_accessor batch: Batch?
+      end
+
       def self.all: (?limit: ::Integer?) -> Array[Batch]
+
+      def self.page: (?before: ::Integer?, ?after: ::Integer?, ?limit: ::Integer, ?parent: ::String?) -> Page
+
+      def self.newer?: (::Integer newest, ?::String subject) -> bool
+
+      def self.older?: (::Integer oldest, ?::String subject) -> bool
+
+      def self.path: (::String bid) -> Array[::String]
 
       def self.count: (limit: ::Integer) -> ::Integer
 
@@ -11,15 +57,27 @@ module Cosmo
 
       def self.counter: () -> Cosmo::Batch::Counters
 
+      def self.finished: () -> Finished
+
       @bid: ::String
+
+      @meta: Hash[Symbol, untyped]?
 
       attr_reader bid: ::String
 
-      def initialize: (::String bid) -> void
+      def initialize: (::String bid, ?::String? meta) -> void
 
       def meta: () -> Hash[Symbol, untyped]
 
       def parent_id: () -> ::String?
+
+      def name: () -> ::String
+
+      def children: (?limit: ::Integer) -> Array[Batch]
+
+      def nested_count: () -> ::Integer
+
+      def chain: () -> Array[Link]?
 
       def description: () -> ::String?
 
@@ -41,7 +99,11 @@ module Cosmo
 
       private
 
+      def link_state: (Batch? batch, bool over) -> Symbol
+
       def live_stats: () -> Hash[Symbol, untyped]
+
+      def held?: () -> bool
 
       def kv: () -> KV
 

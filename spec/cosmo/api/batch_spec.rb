@@ -46,6 +46,32 @@ RSpec.describe Cosmo::API::Batch do
       expect([first.newer, third.older]).to eq([nil, nil])
       expect(described_class.page(after: third.newer, limit: 2).batches.map(&:bid)).to eq(second.batches.map(&:bid))
     end
+
+    it "leaves nested batches out" do
+      root = Cosmo::Batch.new(bid: "root")
+      Cosmo::Batch.new(bid: "child", parent: root.bid)
+
+      expect(described_class.page(limit: 10).batches.map(&:bid)).to eq(["root", *bids.reverse])
+    end
+
+    it "lists the batches nested right in a parent, newest first, by cursor" do
+      Cosmo::Batch.new(bid: "root")
+      3.times { |i| Cosmo::Batch.new(bid: "child-#{i}", parent: "root") }
+      Cosmo::Batch.new(bid: "deep", parent: "root.child-0")
+
+      first = described_class.page(parent: "root", limit: 2)
+      second = described_class.page(parent: "root", before: first.older, limit: 2)
+
+      expect(first.batches.map(&:bid)).to eq(%w[root.child-2 root.child-1])
+      expect(second.batches.map(&:bid)).to eq(%w[root.child-0])
+      expect(second.older).to be_nil
+    end
+  end
+
+  describe ".path" do
+    it "returns every batch a nested id names, outermost first" do
+      expect(described_class.path("chain-1.import.abc")).to eq(%w[chain-1 chain-1.import chain-1.import.abc])
+    end
   end
 
   describe ".count" do
@@ -75,6 +101,14 @@ RSpec.describe Cosmo::API::Batch do
       expect(entry.ready?).to be false
     end
 
+    it "leaves the slot of a held batch out of its pending jobs" do
+      batch = Cosmo::Batch.new
+      batch.hold
+      Cosmo::Batch.new(parent: batch.bid)
+
+      expect(described_class.new(batch.bid).stats).to include(total: 1, pending: 1, succeeded: 0, failed: 0)
+    end
+
     it "reports final counts once the batch has finalized" do
       batch = Cosmo::Batch.new
       batch.jobs { StatusWorkerJob.perform_async("a") }
@@ -83,6 +117,28 @@ RSpec.describe Cosmo::API::Batch do
       wait_until(timeout: 5) { entry.ready? }
 
       expect(entry.stats).to include(total: 1, pending: 0, succeeded: 1, failed: 0)
+    end
+
+    it "reads a finished batch once per process" do
+      batch = Cosmo::Batch.new
+      batch.jobs { StatusWorkerJob.perform_async("cached") }
+      wait_until(timeout: 5) { described_class.new(batch.bid).ready? }
+      first = described_class.new(batch.bid).stats
+      allow(Cosmo::Batch.kv).to receive(:get).and_call_original
+
+      expect(described_class.new(batch.bid).stats).to eq(first)
+      expect(Cosmo::Batch.kv).not_to have_received(:get)
+    end
+
+    it "reads an open batch on every call" do
+      batch = Cosmo::Batch.new
+      batch.hold
+      described_class.new(batch.bid).stats
+      allow(Cosmo::Batch.kv).to receive(:get).and_call_original
+
+      described_class.new(batch.bid).stats
+
+      expect(Cosmo::Batch.kv).to have_received(:get).with("#{batch.bid}.ready")
     end
   end
 
@@ -124,6 +180,93 @@ RSpec.describe Cosmo::API::Batch do
       child.jobs {}
 
       expect(described_class.new(child.bid).parent_id).to eq(parent.bid)
+    end
+  end
+
+  describe "#parent_id" do
+    it "reads the parent from a nested batch's path" do
+      expect(described_class.new("import.rows").parent_id).to eq("import")
+      expect(described_class.new("import").parent_id).to be_nil
+    end
+  end
+
+  describe "#name" do
+    it "returns the last part of a nested batch's path" do
+      expect(described_class.new("chain-1.import.abc").name).to eq("abc")
+    end
+  end
+
+  describe "#children" do
+    it "lists the batches nested in it, oldest first, without their own children" do
+      Cosmo::Batch.new(bid: "root")
+      Cosmo::Batch.new(bid: "first", parent: "root")
+      Cosmo::Batch.new(bid: "second", parent: "root", description: "Second")
+      Cosmo::Batch.new(bid: "deep", parent: "root.first")
+
+      children = described_class.new("root").children
+
+      expect(children.map(&:bid)).to eq(%w[root.first root.second])
+      expect(children.last.description).to eq("Second")
+    end
+  end
+
+  describe "#nested_count" do
+    it "counts the batches nested in it" do
+      Cosmo::Batch.new(bid: "root")
+      2.times { |i| Cosmo::Batch.new(bid: "child-#{i}", parent: "root") }
+
+      expect(described_class.new("root").nested_count).to eq(2)
+      expect(described_class.new("root.child-0").nested_count).to eq(0)
+    end
+  end
+
+  describe "#chain" do
+    before do
+      stub_const("StatusFailingJob", Class.new do
+        include Cosmo::Job
+
+        options stream: :default, retry: 0, dead: true
+
+        def perform = raise "boom"
+      end)
+    end
+
+    it "returns nil for a batch that isn't a chain run" do
+      expect(described_class.new(Cosmo::Batch.new.bid).chain).to be_nil
+    end
+
+    it "gives each link of an open run its state, in the declared order" do
+      run = Cosmo::Batch.new(bid: "run", chain: %w[import totals deliver].map { { name: _1, jobs: [] } })
+      run.hold
+      Cosmo::Batch.new(bid: "import", parent: run.bid).jobs { nil }
+      Cosmo::Batch.new(bid: "totals", parent: run.bid)
+
+      links = described_class.new("run").chain
+
+      expect(links.map { [_1.name, _1.state] }).to eq([["import", :done], ["totals", :running], ["deliver", :waiting]])
+      expect(links.first.batch.bid).to eq("run.import")
+    end
+
+    it "reads a finished run's links once per process" do
+      run = Cosmo::Batch.new(bid: "run", chain: %w[import].map { { name: _1, jobs: [] } })
+      run.hold
+      run.release
+      wait_until(timeout: 5) { described_class.new("run").ready? }
+      described_class.new("run").chain
+      allow(Cosmo::Batch.kv).to receive(:direct_entries).and_call_original
+
+      expect(described_class.new("run").chain.map(&:state)).to eq(%i[skipped])
+      expect(Cosmo::Batch.kv).not_to have_received(:direct_entries)
+    end
+
+    it "marks a failed link, and the links after it as skipped once the run is over" do
+      run = Cosmo::Batch.new(bid: "run", chain: %w[import totals].map { { name: _1, jobs: [] } })
+      run.hold
+      Cosmo::Batch.new(bid: "import", parent: run.bid).jobs { StatusFailingJob.perform_async }
+      wait_until(timeout: 5) { described_class.new("run.import").ready? }
+      run.release
+
+      expect(described_class.new("run").chain.map(&:state)).to eq(%i[failed skipped])
     end
   end
 

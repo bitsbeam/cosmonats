@@ -45,8 +45,9 @@ end
 
 ## Batch ID links
 
-`config.web.bid_link` does the same for batch IDs on the Batches page: a URL template with `%{bid}`
-and `%{parent_id}`, or a callable given `:bid`, `:parent_id` and `:description`.
+`config.web.bid_link` does the same for batch IDs on the Batches pages: a URL template with `%{bid}`
+and `%{parent_id}`, or a callable given `:bid`, `:parent_id` and `:description`. The link shows as ↗ next to the
+batch's name, which itself opens the batch's own page.
 
 ## Refreshing
 
