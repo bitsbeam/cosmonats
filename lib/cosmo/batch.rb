@@ -77,7 +77,7 @@ module Cosmo
   #
   # 2. A KV bucket (BUCKET, ttl'd so old batches clean themselves up):
   #
-  #      <bid>.meta               - { created_at, description }, written once at creation
+  #      <bid>.meta               - { created_at, description, chain }, written once at creation
   #      <bid>.callback.success   - { class, opts } from #on(:success, ...)
   #      <bid>.callback.complete  - { class, opts } from #on(:complete, ...)
   #      <bid>.ready              - { total, succeeded, failed }, written once
@@ -151,14 +151,15 @@ module Cosmo
     #   without it a full id, where a path names a nested batch
     # @param parent [String, nil] the enclosing batch's id
     # @param description [String, nil] free text, optionally with links, shown in the web UI
+    # @param chain [Array<Hash>, nil] the links of a {Chain} run, each its +name+ and +jobs+
     # @raise [Cosmo::ArgumentError] when +bid+ holds a dot while +parent:+ is given
-    def initialize(bid: nil, parent: nil, description: nil)
+    def initialize(bid: nil, parent: nil, description: nil, chain: nil)
       raise ArgumentError, "batch id #{bid} can't hold a dot when parent: is given" if parent && bid&.include?(".")
 
       @bid = parent ? "#{parent}.#{bid || SecureRandom.hex(8)}" : bid || SecureRandom.hex(8)
       @parent_id = Batch.parent(@bid)
       @description = description
-      meta = Utils::Json.dump({ created_at: Time.now.to_i, description: }.compact)
+      meta = Utils::Json.dump({ created_at: Time.now.to_i, description:, chain: }.compact)
       @parent_id ? link(meta) : kv.set("#{@bid}.meta", meta)
     end
 

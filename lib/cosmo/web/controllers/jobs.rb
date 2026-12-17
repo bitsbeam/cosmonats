@@ -194,7 +194,7 @@ module Cosmo
                      order: ("longest" if longest) }.compact }
         end
 
-        def enqueued_locals # rubocop:disable Metrics/AbcSize
+        def enqueued_locals
           stream_name, stream_sizes = streams
           limit = limit(API::Stream::LIMIT)
           polling = polling?

@@ -76,6 +76,13 @@ CLI → Engine → ThreadPool
   nested meta is written with `kv.create` after the parent's counters (fixed msg ids), which links it once, so a retried
   job can create it again.
   `hold`/`release` keep a batch open (`open_once`/`close_once`); `Job#fan_out` is a nested batch, own id the jid (its first 16 characters when generated).
+- **`Cosmo::Chain`** (`lib/cosmo/chain.rb`) — `include Cosmo::Chain` gives a job `chain(*links, key:, description:)`,
+  returning a `Chain::Run` (`link`, `on`) that only records links as data: job class name, args and `set` options, at
+  most `LINK_LIMIT` jobs a link. `Chain::Starter` (prepended) starts the recorded chains once `perform` returns, inside
+  the job's `fan_out` batch (`<jid>`): each run `<jid>.<key>` is held, its meta `chain:` stores the links and jobs,
+  and link batches `<run>.<link>` are created when they start, their jobs getting fixed jids (the link's bid with `-`
+  for `.`, then `-<n>`). `Chain::Advance`, each link batch's `:complete` callback, reads the next link from the run's
+  meta and starts it, or releases the run after the last link or a failure. The recording job's code never runs again.
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise
@@ -272,6 +279,7 @@ docker compose up nats
 | API base classes (KV bucket, counter, TTL'd registry) | `lib/cosmo/api/{kv,counter,registry}.rb` |
 | Dashboard stats built on them (`API::Stats.summary`) | `lib/cosmo/api/stats.rb` + `lib/cosmo/api/stats/` |
 | Batch grouping + callbacks | `lib/cosmo/batch.rb` + `lib/cosmo/api/batch.rb` |
+| Chains of batches | `lib/cosmo/chain.rb` + `lib/cosmo/chain/` |
 | Cron schedules (NATS 2.14) | `lib/cosmo/api/cron.rb` + `lib/cosmo/api/cron/entry.rb` |
 | Concurrency limiter | `lib/cosmo/job/limit.rb` |
 | ActiveJob adapter + Railtie | `lib/cosmo/active_job/` + `lib/cosmo/railtie.rb` |

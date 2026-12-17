@@ -30,7 +30,7 @@ module Cosmo
 
     attr_reader description: ::String?
 
-    def initialize: (?bid: ::String?, ?parent: ::String?, ?description: ::String?) -> void
+    def initialize: (?bid: ::String?, ?parent: ::String?, ?description: ::String?, ?chain: Array[Hash[Symbol, untyped]]?) -> void
 
     def hold: () -> void
 

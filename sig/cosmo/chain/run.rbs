@@ -1,0 +1,31 @@
+module Cosmo
+  module Chain
+    class Run
+      attr_reader key: ::String
+
+      attr_reader description: ::String?
+
+      attr_reader links: Array[Hash[Symbol, untyped]]
+
+      attr_reader callbacks: Array[[Symbol, Class, Hash[Symbol, untyped]]]
+
+      def initialize: (::String key, ::String? description) -> void
+
+      def link: (*untyped parts) -> self
+
+      def on: (Symbol event, Class klass, **untyped opts) -> self
+
+      def start: (::String parent) -> void
+
+      private
+
+      def job: (untyped target, Array[untyped] args) -> Hash[Symbol, untyped]
+
+      def named: (::String name) -> ::String
+
+      def unique: (::String class_name) -> ::String
+
+      def taken?: (::String name) -> bool
+    end
+  end
+end

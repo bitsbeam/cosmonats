@@ -126,6 +126,9 @@ end
 - In a job that belongs to no batch, `fan_out` makes a batch of its own. It returns the batch, so you can add callbacks
   with `#on`.
 
+To run groups of jobs one after another, each waiting for everything the one before fanned out, see
+[Chains](22-chains.md).
+
 ## Notes
 
 - Batch tracking data (pending counts, callbacks, results) expires automatically after

@@ -16,6 +16,12 @@ module Cosmo
       # Options carried by the job's message. The rest (+limit+, +retry_in+) are read from the class by the worker.
       OPTIONS = %i[stream retry dead subject lane jid jids].freeze
 
+      # @return [Class] the job class the options are for
+      attr_reader :job_class
+
+      # @return [Hash{Symbol => Object}] the options, without +jid+ and +jids+
+      attr_reader :options
+
       # @param job_class [Class] the job class including {Job}
       # @param options [Hash] a subset of {OPTIONS}
       # @raise [ArgumentError] when an option is not one of {OPTIONS}, or both +jid+ and +jids+ are given

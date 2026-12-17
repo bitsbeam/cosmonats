@@ -36,7 +36,7 @@ module Cosmo
       end
 
       # @return [String] the path of the failure bars, one per day with failures
-      def failures # rubocop:disable Metrics/AbcSize
+      def failures
         width = ((WIDTH / [@series.size, 1].max.to_f) * 0.42).clamp(2, BAR).round(1)
         @series.each_with_index.filter_map do |day, index|
           next if day[:failed].zero?
