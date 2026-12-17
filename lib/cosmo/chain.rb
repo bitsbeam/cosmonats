@@ -50,9 +50,8 @@ module Cosmo
 
     # @param base [Class] the job class
     # @return [void]
-    # @raise [ArgumentError] when the class doesn't include {Job} first, or is a {Continuable} job
+    # @raise [ArgumentError] when the class is a {Continuable} job
     def self.included(base)
-      raise ArgumentError, "include Cosmo::Job in #{base} before Cosmo::Chain" unless base < Job
       raise ArgumentError, "#{base} can't include both Cosmo::Chain and Cosmo::Continuable" if base < Continuable
 
       base.prepend(Starter)

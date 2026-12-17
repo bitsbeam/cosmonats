@@ -36,7 +36,7 @@ end
 
 ## How a job starts a chain
 
-Add `include Cosmo::Chain` to a job, after `include Cosmo::Job`. It gives the job a `chain` method.
+Add `include Cosmo::Chain` to a job, next to `include Cosmo::Job`. It gives the job a `chain` method.
 
 Calling `chain` doesn't enqueue anything yet. It only writes the chain down. When `perform` finishes, Cosmo starts every
 chain the job wrote down. If `perform` raises an error, no chain starts. The retry runs `perform` again and writes the

@@ -4,10 +4,6 @@ RSpec.describe Cosmo::Continuable do
   let(:results) { Results.instance }
 
   describe ".included" do
-    it "raises for a class that doesn't include Cosmo::Job first" do
-      expect { Class.new { include Cosmo::Continuable } }.to raise_error(Cosmo::ArgumentError, /include Cosmo::Job in .* before Cosmo::Continuable/)
-    end
-
     it "raises for a job class that records chains" do
       klass = Class.new do
         include Cosmo::Job

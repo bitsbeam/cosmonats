@@ -80,7 +80,7 @@ CLI → Engine → ThreadPool
   `API::Batch.finished` keeps, per Ruby process, what was read of finished batches (they no longer change). The Batches
   page lists batches without a parent; each batch has its own page (`/batches/info?bid=`): a breadcrumb from its path,
   its card, then its chain links or one page of its children (`API::Batch.page(parent:)`), each linking deeper.
-- **`Cosmo::Chain`** (`lib/cosmo/chain.rb`) — `include Cosmo::Chain`, after `include Cosmo::Job` (it raises otherwise), gives a job `chain(*links, key:, description:)`,
+- **`Cosmo::Chain`** (`lib/cosmo/chain.rb`) — `include Cosmo::Chain`, next to `include Cosmo::Job`, gives a job `chain(*links, key:, description:)`,
   returning a `Chain::Run` (`link`, `on`) that only records links as data: job class name, args and `set` options, at
   most `LINK_LIMIT` jobs a link. `Chain::Starter` (prepended) starts the recorded chains once `perform` returns, inside
   the job's `fan_out` batch (`<jid>`): each run `<jid>.<key>` is held, its meta `chain:` stores the links and jobs
@@ -88,7 +88,7 @@ CLI → Engine → ThreadPool
   getting fixed jids (the link's bid with `-` for `.`, then `-<n>`). `Chain::Advance`, each link batch's `:complete`
   callback, reads the next link from the run's meta and starts it, or releases the run after the last link or a
   failure. The recording job's code never runs again.
-- **`Cosmo::Continuable`** (`lib/cosmo/continuable.rb`) — `include Cosmo::Continuable`, after `include Cosmo::Job` (it raises otherwise), gives a job `step(name, start:)`
+- **`Cosmo::Continuable`** (`lib/cosmo/continuable.rb`) — `include Cosmo::Continuable`, next to `include Cosmo::Job`, gives a job `step(name, start:)`
   (Rails 8.1's continuation API: `cursor`, `set!`, `advance!`, `checkpoint!`, `resumed?`). Progress (`completed`,
   `current` step and cursor, `failures`, `resumptions`) rides in the payload's `continuation`. A checkpoint `throw`s to
   `Continuable::Runner#perform` while `Job::Processor#stopping?` (not running, or quiet), and the processor publishes the

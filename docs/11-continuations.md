@@ -37,7 +37,7 @@ the import, the job resumes at the next order. The download doesn't run again.
 
 ## Steps
 
-Add `include Cosmo::Continuable` to a job, after `include Cosmo::Job`. It gives the job a `step` method.
+Add `include Cosmo::Continuable` to a job, next to `include Cosmo::Job`. It gives the job a `step` method.
 
 `perform` is split into steps. Each step has a name, unique within the job. When the job resumes, the steps it
 finished are skipped, and the step it stopped in runs again from where it got to.

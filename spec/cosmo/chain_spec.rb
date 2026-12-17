@@ -48,12 +48,6 @@ RSpec.describe Cosmo::Chain do
     ENV.delete("COSMO_JOBS_SCHEDULER_FETCH_TIMEOUT")
   end
 
-  describe ".included" do
-    it "raises for a class that doesn't include Cosmo::Job first" do
-      expect { Class.new { include Cosmo::Chain } }.to raise_error(Cosmo::ArgumentError, /include Cosmo::Job in .* before Cosmo::Chain/)
-    end
-  end
-
   describe "#chain" do
     before { processor.run }
 
