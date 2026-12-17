@@ -8,6 +8,7 @@ module Cosmo
   # Its +perform+ is split into steps, and a step that walks a list keeps a cursor:
   #
   #   class ImportOrdersJob
+  #     include Cosmo::Job
   #     include Cosmo::Continuable
   #
   #     def perform(account_id)
@@ -43,11 +44,11 @@ module Cosmo
 
     # @param base [Class] the job class
     # @return [void]
-    # @raise [ArgumentError] when the class records chains
+    # @raise [ArgumentError] when the class doesn't include {Job} first, or records chains
     def self.included(base)
+      raise ArgumentError, "include Cosmo::Job in #{base} before Cosmo::Continuable" unless base < Job
       raise ArgumentError, "#{base} can't include both Cosmo::Chain and Cosmo::Continuable" if base < Chain::Starter
 
-      base.include(Job)
       base.prepend(Runner)
     end
 

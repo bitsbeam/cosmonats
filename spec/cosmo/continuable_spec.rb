@@ -4,8 +4,15 @@ RSpec.describe Cosmo::Continuable do
   let(:results) { Results.instance }
 
   describe ".included" do
+    it "raises for a class that doesn't include Cosmo::Job first" do
+      expect { Class.new { include Cosmo::Continuable } }.to raise_error(Cosmo::ArgumentError, /include Cosmo::Job in .* before Cosmo::Continuable/)
+    end
+
     it "raises for a job class that records chains" do
-      klass = Class.new { include Cosmo::Chain }
+      klass = Class.new do
+        include Cosmo::Job
+        include Cosmo::Chain
+      end
 
       expect { klass.include(described_class) }.to raise_error(Cosmo::ArgumentError, /both Cosmo::Chain and Cosmo::Continuable/)
     end
@@ -14,6 +21,7 @@ RSpec.describe Cosmo::Continuable do
   describe "#step" do
     it "runs every step in order, calling a step's method when it has no block" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Continuable
 
         def perform(month)
@@ -50,6 +58,7 @@ RSpec.describe Cosmo::Continuable do
 
         gate = quiet
         stub_const("ImportJob", Class.new do
+          include Cosmo::Job
           include Cosmo::Continuable
 
           options stream: :default, retry: 0
@@ -92,6 +101,7 @@ RSpec.describe Cosmo::Continuable do
       it "resumes a step that failed after moving its cursor, without using up its retries" do
         failed = Concurrent::AtomicBoolean.new
         stub_const("FlakyImportJob", Class.new do
+          include Cosmo::Job
           include Cosmo::Continuable
 
           options stream: :default, retry: 0
@@ -118,6 +128,7 @@ RSpec.describe Cosmo::Continuable do
       it "counts the failures before a resumption toward its retries" do
         runs = Concurrent::AtomicFixnum.new
         stub_const("FailingImportJob", Class.new do
+          include Cosmo::Job
           include Cosmo::Continuable
 
           options stream: :default, retry: 1, retry_in: ->(*) { 1 }
@@ -141,6 +152,7 @@ RSpec.describe Cosmo::Continuable do
 
       it "gives up on a job resumed more often than its resumptions allow, keeping its progress but not its counts" do
         stub_const("BrokenImportJob", Class.new do
+          include Cosmo::Job
           include Cosmo::Continuable
 
           options stream: :default, retry: 0, resumptions: 1
@@ -164,6 +176,7 @@ RSpec.describe Cosmo::Continuable do
       it "keeps a resumed job in its batch, which finishes once the job does" do
         failed = Concurrent::AtomicBoolean.new
         stub_const("FlakyImportJob", Class.new do
+          include Cosmo::Job
           include Cosmo::Continuable
 
           options stream: :default, retry: 0
