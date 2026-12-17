@@ -31,6 +31,14 @@ module Cosmo
       @instance ||= new
     end
 
+    # Whether this process's engine is shutting down or quiet, see {#stopping?}. False in a process that never built
+    # one, such as a web server or a console.
+    #
+    # @return [Boolean]
+    def self.stopping?
+      @instance&.stopping? || false
+    end
+
     attr_reader :concurrency
 
     def initialize
@@ -68,6 +76,16 @@ module Cosmo
     # @return [Boolean]
     def running?
       @running.true?
+    end
+
+    # Whether running jobs should stop early: the engine is shutting down, or quiet and fetching nothing new. Long jobs
+    # check it to hand their work back, so a deploy doesn't wait for them. False until the engine runs.
+    #
+    # @return [Boolean]
+    def stopping?
+      return false unless @processors
+
+      !running? || @quiet.true?
     end
 
     # @return [String] +running+, +quiet+ (no new work fetched) or +stopping+

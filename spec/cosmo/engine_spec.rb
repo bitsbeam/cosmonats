@@ -158,6 +158,59 @@ RSpec.describe Cosmo::Engine do
     end
   end
 
+  describe ".stopping?" do
+    it "returns false in a process that never built an engine" do
+      described_class.instance_variable_set(:@instance, nil)
+
+      expect(described_class.stopping?).to be false
+    end
+  end
+
+  describe "#stopping?" do
+    let(:engine) { described_class.new }
+    let(:handler) { Cosmo::Utils::Signal.new }
+
+    before do
+      allow(Cosmo::Utils::Signal).to receive(:trap).and_return(handler)
+      allow(Cosmo::Job::Processor).to receive(:run) do |_, running, *|
+        running.make_true
+        instance_double(Cosmo::Job::Processor)
+      end
+      allow(heartbeat).to receive(:stop)
+    end
+
+    it "returns false before the engine runs" do
+      expect(engine.stopping?).to be false
+    end
+
+    it "returns true while the engine is quiet, and false again once it resumes" do
+      thread = Thread.new { engine.run("jobs", {}) }
+      wait_until(timeout: 1) { engine.running? }
+      running = engine.stopping?
+
+      handler.push(:TSTP)
+      wait_until(timeout: 1) { engine.state == "quiet" }
+      quiet = engine.stopping?
+
+      handler.push(:CONT)
+      wait_until(timeout: 1) { engine.state == "running" }
+      resumed = engine.stopping?
+
+      handler.push(:TERM)
+      thread.join(1)
+      expect([running, quiet, resumed]).to eq([false, true, false])
+    end
+
+    it "returns true once the engine shuts down" do
+      thread = Thread.new { engine.run("jobs", {}) }
+      wait_until(timeout: 1) { engine.running? }
+      handler.push(:TERM)
+      thread.join(1)
+
+      expect(engine.stopping?).to be true
+    end
+  end
+
   describe "#run on TTIN" do
     let(:engine) { described_class.new }
     let(:signal_handler) { instance_double(Cosmo::Utils::Signal) }

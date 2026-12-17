@@ -26,6 +26,14 @@ module Cosmo
         publish(job, timestamp)
       end
 
+      # Whether the worker is shutting down or quiet. Rails' continuations check it at every checkpoint, to stop a job
+      # and enqueue it again with its progress.
+      #
+      # @return [Boolean]
+      def stopping?
+        Engine.stopping?
+      end
+
       private
 
       def publish(job, timestamp)

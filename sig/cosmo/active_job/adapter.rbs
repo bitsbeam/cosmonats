@@ -3,6 +3,7 @@ module Cosmo
     class Adapter
       def enqueue: (untyped job) -> String?
       def enqueue_at: (untyped job, Numeric timestamp) -> String?
+      def stopping?: () -> bool
 
       private
 

@@ -1,42 +1,9 @@
 # frozen_string_literal: true
 
-# Minimal ActiveJob stub when the real gem is not available
-unless defined?(ActiveJob)
-  require "cosmo/active_job"
+require "active_job"
+require "cosmo/active_job"
 
-  module ActiveJob
-    module QueueAdapters; end
-
-    class Base
-      def self.execute(hash)
-        new.perform(*hash.fetch("arguments", []))
-      end
-
-      attr_reader :job_id, :queue_name, :arguments
-
-      def initialize
-        @job_id     = SecureRandom.uuid
-        @queue_name = "default"
-        @arguments  = []
-      end
-
-      def serialize
-        {
-          "job_class" => self.class.name,
-          "job_id" => @job_id,
-          "queue_name" => @queue_name,
-          "arguments" => @arguments
-        }
-      end
-
-      def perform(*); end
-    end
-
-    # Simulate the automatic patch that happens when cosmo/active_job is loaded
-    # against the real ActiveJob::Base.
-    Base.include(Cosmo::ActiveJobAdapter::Options)
-  end
-end
+ActiveJob::Base.logger = Logger.new(IO::NULL)
 
 class TestActiveJob < ActiveJob::Base
   def initialize(queue: "default", args: [])
@@ -80,6 +47,21 @@ class RetryInActiveJob < ActiveJob::Base
     super
     @queue_name = "default"
     @arguments  = []
+  end
+end
+
+class ContinuableActiveJob < ActiveJob::Base
+  include ActiveJob::Continuable
+
+  self.queue_adapter = Cosmo::ActiveJobAdapter::Adapter.new
+
+  def perform(items)
+    step :collect, start: 0 do |step|
+      items[step.cursor..].each do |item|
+        Results.instance << item
+        step.advance!
+      end
+    end
   end
 end
 
@@ -226,6 +208,25 @@ RSpec.describe Cosmo::ActiveJobAdapter do
           expect(stream_size(:high)).to eq(1)
           expect(stream_size(:critical)).to eq(0)
         end
+      end
+    end
+
+    describe "#stopping?" do
+      it "lets a Rails continuation run every step while the worker runs" do
+        ContinuableActiveJob.perform_now([1, 2, 3])
+
+        expect(Results.instance).to eq([1, 2, 3])
+        expect(stream_size(:scheduled)).to eq(0)
+      end
+
+      it "stops a Rails continuation at its next checkpoint and enqueues it with its progress while the worker stops" do
+        allow(Cosmo::Engine).to receive(:stopping?).and_return(true)
+
+        ContinuableActiveJob.perform_now([1, 2, 3])
+
+        payload, = published(:scheduled)
+        expect(Results.instance).to eq([1])
+        expect(payload[:args].first).to include(continuation: { completed: [], current: ["collect", 1] })
       end
     end
 

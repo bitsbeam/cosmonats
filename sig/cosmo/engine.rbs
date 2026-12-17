@@ -8,7 +8,7 @@ module Cosmo
     @pool: Utils::ThreadPool
     @running: untyped
     @quiet: untyped
-    @processors: Array[Processor]
+    @processors: Array[Processor]?
     @http_server: HTTPServer?
     @heartbeat: Heartbeat?
 
@@ -18,6 +18,8 @@ module Cosmo
 
     def self.instance: () -> Engine
 
+    def self.stopping?: () -> bool
+
     attr_reader concurrency: Integer
 
     def initialize: () -> void
@@ -25,6 +27,8 @@ module Cosmo
     def run: (::String? type, Hash[Symbol, untyped] options) -> void
 
     def running?: () -> bool
+
+    def stopping?: () -> bool
 
     def state: () -> ::String
 
