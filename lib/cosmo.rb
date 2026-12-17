@@ -10,6 +10,7 @@ require "cosmo/logger"
 require "cosmo/job"
 require "cosmo/batch"
 require "cosmo/chain"
+require "cosmo/continuable"
 require "cosmo/stream"
 require "cosmo/cli"
 require "cosmo/heartbeat"
@@ -103,6 +104,14 @@ module Cosmo
   class JobInterruptedError < Error
     def initialize
       super("Job was still running when the worker shutdown timed out")
+    end
+  end
+
+  class InvalidStepError < Error; end
+
+  class ResumeLimitError < Error
+    def initialize(limit)
+      super("Job was resumed #{limit} times, its resumptions limit")
     end
   end
 

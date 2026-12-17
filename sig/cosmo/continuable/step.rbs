@@ -1,0 +1,27 @@
+module Cosmo
+  module Continuable
+    class Step
+      @initial_cursor: untyped
+      @resumed: bool
+      @continuation: Continuation
+
+      attr_reader name: ::String
+
+      attr_reader cursor: untyped
+
+      def initialize: (::String name, untyped cursor, resumed: bool, continuation: Continuation) -> void
+
+      def set!: (untyped cursor) -> void
+
+      def advance!: (?from: untyped) -> void
+
+      def checkpoint!: () -> void
+
+      def resumed?: () -> bool
+
+      def advanced?: () -> bool
+
+      def to_a: () -> [::String, untyped]
+    end
+  end
+end

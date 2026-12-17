@@ -49,7 +49,10 @@ module Cosmo
 
     # @param base [Class] the job class
     # @return [void]
+    # @raise [ArgumentError] when the class is a {Continuable} job
     def self.included(base)
+      raise ArgumentError, "#{base} can't include both Cosmo::Chain and Cosmo::Continuable" if base < Continuable
+
       base.include(Job)
       base.prepend(Starter)
     end
