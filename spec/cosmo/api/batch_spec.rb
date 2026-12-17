@@ -265,6 +265,7 @@ RSpec.describe Cosmo::API::Batch do
       Cosmo::Batch.new(bid: "import", parent: run.bid).jobs { StatusFailingJob.perform_async }
       wait_until(timeout: 5) { described_class.new("run.import").ready? }
       run.release
+      wait_until(timeout: 5) { described_class.new("run").ready? }
 
       expect(described_class.new("run").chain.map(&:state)).to eq(%i[failed skipped])
     end
