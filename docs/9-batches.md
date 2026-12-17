@@ -144,7 +144,7 @@ end
   callbacks with `on`.
 
 To run groups of jobs one after another, where each group waits for everything the group before it fanned out, see
-[Chains](22-chains.md).
+[Chains](10-chains.md).
 
 ## Notes
 
@@ -152,4 +152,4 @@ To run groups of jobs one after another, where each group waits for everything t
   default. Set it in `Cosmo.configure`.
 - The web UI's **Batches** page lists open and finished batches live, with their pending, succeeded and failed counts.
 - Only `Cosmo::Job` jobs can join a batch. Jobs sent through the ActiveJob adapter can't yet (see
-  [Active Job](15-active-job.md)).
+  [Active Job](16-active-job.md)).

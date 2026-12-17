@@ -101,7 +101,7 @@ end
 | `retry:`  | `3`            | How many times Cosmonats retries the job at the NATS level before giving up |
 | `dead:`   | `true`         | Move the message to the dead-letter stream after retries are exhausted      |
 | `stream:` | _(queue_name)_ | Override the NATS stream regardless of `queue_as`                           |
-| `retry_in:` | _(backoff)_  | `->(count, exception) { seconds }`, see [Retry delay](12-error-handling.md#retry-delay) |
+| `retry_in:` | _(backoff)_  | `->(count, exception) { seconds }`, see [Retry delay](13-error-handling.md#retry-delay) |
 
 Options are inherited and can be overridden in subclasses:
 
