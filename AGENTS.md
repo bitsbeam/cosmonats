@@ -71,7 +71,11 @@ CLI → Engine → ThreadPool
 - **`Cosmo::Batch`** (`lib/cosmo/batch.rb`) — groups jobs and fires a `:success`/`:complete` callback when the group
   finishes; state lives in `Batch::Counters` (the `_cosmobatches` stream, `max_age` = `config.batches.expiry`, so an
   abandoned batch's counters expire with its KV state) plus a TTL'd KV bucket. Nested batches are created with
-  `Batch.new(parent: bid)`.
+  `Batch.new(parent: bid)`; a nested bid is the path `<parent>.<own>` (`Batch.parent` reads it, no lookup), so its keys
+  sit under the parent's: `*.meta` matches root batches, `<bid>.*.meta` a batch's children. The
+  nested meta is written with `kv.create` after the parent's counters (fixed msg ids), which links it once, so a retried
+  job can create it again.
+  `hold`/`release` keep a batch open (`open_once`/`close_once`).
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise

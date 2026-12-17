@@ -82,6 +82,25 @@ class ImportJob
 end
 ```
 
+A nested batch's id is its parent's id, a dot and its own id: `Batch.new(bid: "rows", parent: "import")` is
+`import.rows`, and the web UI lists it on its parent's page. Its own id can't hold a dot. Without `bid:`, the own id is
+random.
+
+A job that is retried creates its sub-batch again. With the same `bid:` it is linked to the parent once, so the parent
+doesn't wait for it twice.
+
+## Holding a batch open
+
+`hold` keeps a batch open with no job in it, for jobs or nested batches you add over time, and `release` lets it
+finish once everything added has finished. Both count once, however often they are called:
+
+```ruby
+batch = Cosmo::Batch.new(bid: "nightly")
+batch.hold
+# ... later, from any process
+Cosmo::Batch.find("nightly").release
+```
+
 ## Notes
 
 - Batch tracking data (pending counts, callbacks, results) expires automatically after

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Batch#hold` and `Batch#release` keep a batch open with no job in it, and `Batch.find` gets a batch by id
+
+### Changed
+
+- A nested batch's id is its parent's id, a dot and its own id (`import.rows`); an own id given with `parent:` can't hold a dot
+
+### Fixed
+
+- A retried job that creates its nested batch again (`Batch.new(bid:, parent:)`) no longer links it to the parent twice, which left the parent open forever
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

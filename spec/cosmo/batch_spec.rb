@@ -384,6 +384,41 @@ RSpec.describe Cosmo::Batch do
       expect(callback_event(:success, parent.bid)).to be_nil
     end
 
+    it "completes the parent when a retried job creates its nested batch again" do
+      stub_const("RetriedNestingJob", Class.new do
+        include Cosmo::Job
+
+        options stream: :default, retry: 1, retry_in: ->(*) { 0.1 }
+
+        def perform
+          child = Cosmo::Batch.new(bid: "#{jid}-child", parent: batch_id)
+          child.jobs(retriable: true) do
+            BatchWorkerJob.set(jid: "#{jid}-row").perform_async("row")
+            raise "worker died" if attempt == 1
+          end
+        end
+      end)
+      parent = described_class.new
+      parent.jobs { RetriedNestingJob.perform_async }
+      parent.on(:complete, CompleteCallback)
+
+      wait_until(timeout: 10) { callback_event(:complete, parent.bid) }
+      expect(callback_event(:complete, parent.bid)[:stats]).to include(total: 2, succeeded: 2, failed: 0)
+    end
+
+    it "gives a nested batch its parent's id, a dot and its own id" do
+      parent = described_class.new(bid: "import")
+      child = described_class.new(bid: "rows", parent: parent.bid)
+
+      expect(child.bid).to eq("import.rows")
+      expect(child.parent_id).to eq("import")
+      expect(described_class.new(bid: "import.rows").parent_id).to eq("import")
+    end
+
+    it "rejects an own id holding a dot next to a parent" do
+      expect { described_class.new(bid: "a.b", parent: "import") }.to raise_error(Cosmo::ArgumentError, /can't hold a dot/)
+    end
+
     it "cascades through three levels of nesting" do
       stub_const("GrandparentNestingJob", Class.new do
         include Cosmo::Job
