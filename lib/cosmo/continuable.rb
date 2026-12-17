@@ -12,18 +12,26 @@ module Cosmo
   #     include Cosmo::Continuable
   #
   #     def perform(account_id)
-  #       step :download do
-  #         download_files(account_id)
-  #       end
+  #       @account = Account.find(account_id)
   #
-  #       step :import, start: 0 do |step|
-  #         orders(account_id, after: step.cursor).each do |order|
-  #           import(order)
-  #           step.set!(order.id)
-  #         end
-  #       end
-  #
+  #       step :download
+  #       step :import, start: 0
   #       step :notify
+  #     end
+  #
+  #     def download
+  #       @account.download_files
+  #     end
+  #
+  #     def import(step)
+  #       @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+  #         order.import!
+  #         step.set!(order.id)
+  #       end
+  #     end
+  #
+  #     def notify
+  #       ImportMailer.finished(@account).deliver_later
   #     end
   #   end
   #

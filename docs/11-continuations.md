@@ -10,24 +10,26 @@ class ImportOrdersJob
   include Cosmo::Continuable
 
   def perform(account_id)
-    @account_id = account_id
+    @account = Account.find(account_id)
 
-    step :download do
-      download_files(account_id)
-    end
-
-    step :import, start: 0 do |step|
-      orders(account_id, after: step.cursor).each do |order|
-        import(order)
-        step.set!(order.id)
-      end
-    end
-
+    step :download
+    step :import, start: 0
     step :notify
   end
 
+  def download
+    @account.download_files
+  end
+
+  def import(step)
+    @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+      order.import!
+      step.set!(order.id)
+    end
+  end
+
   def notify
-    ImportMailer.finished(@account_id).deliver_later
+    ImportMailer.finished(@account).deliver_later
   end
 end
 ```
@@ -42,8 +44,12 @@ Add `include Cosmo::Continuable` to a job, next to `include Cosmo::Job`. It give
 `perform` is split into steps. Each step has a name, unique within the job. When the job resumes, the steps it
 finished are skipped, and the step it stopped in runs again from where it got to.
 
-A step is a block, or, without a block, the job's method with the same name. The method can take the step as its
-argument.
+A step is the job's method with the same name, which can take the step as its argument. A short step can be a block
+instead:
+
+```ruby
+step(:notify) { ImportMailer.finished(@account).deliver_later }
+```
 
 Steps run in the order `perform` reaches them. If you change a job's steps while some of its jobs are waiting to
 resume, a resumed job that meets a step other than the one it stopped in raises `Cosmo::InvalidStepError`.
