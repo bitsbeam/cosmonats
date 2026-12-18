@@ -121,27 +121,27 @@ right away. A job that never reaches a checkpoint runs to the end, or until the 
 
 There is no time budget: a job running on a busy worker isn't stopped just because it has run for a long time.
 
-When a job stops, the rest of its `perform` doesn't run:
+When a job stops, nothing after the checkpoint runs. Not the rest of the step, not the next steps, and not the code
+after the last step. If something has to happen after all the steps, put it in the last step.
 
-- The code after the checkpoint is skipped: the rest of the step, the later steps, and anything after the last step.
-  Work that must run once all the steps are done belongs in the last step.
-- `ensure` blocks still run, so cleanup happens as usual.
-- A `rescue` in your code can't catch the stop, not even `rescue Exception`. Cosmo stops the job with Ruby's `throw`,
-  which skips every `rescue`, so a step that rescues its errors still stops when it should:
+`ensure` blocks still run, so your cleanup code works as usual.
 
-  ```ruby
-  def import(step)
-    @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
-      order.import!
-      step.set!(order.id)
-    rescue ImportError => e
-      logger.warn(e.message)    # never catches the stop
-    end
+Your `rescue` can't catch the stop, not even `rescue Exception`. Cosmo stops the job with Ruby's `throw`, and `rescue`
+never sees a `throw`. So it's fine to rescue errors inside a step:
+
+```ruby
+def import(step)
+  @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+    order.import!
+    step.set!(order.id)
+  rescue ImportError => e
+    logger.warn(e.message)    # doesn't catch the stop
   end
-  ```
+end
+```
 
-Call `set!`, `advance!` and `checkpoint!` in the thread that runs the job. Called in a thread or fiber you started
-inside the step, they raise `UncaughtThrowError` there instead of stopping the job.
+Call `set!`, `advance!` and `checkpoint!` only from the job's own thread. If you call them from a thread or fiber you
+started yourself, they raise `UncaughtThrowError` there, and the job doesn't stop.
 
 ## Errors and retries
 
@@ -187,23 +187,24 @@ Save the cursor right after each piece of work, and make each piece safe to repe
 
 ## Transactions
 
-`set!` saves the cursor first and only then checks whether the job should stop. When it stops the job inside a
-database transaction, the transaction block ends early, and ActiveRecord commits it: in Rails 8.1, a block left by
-`throw` commits, only an error rolls back. So make `set!` the last call in the transaction, or call it after the
-transaction:
+`set!` first saves the cursor, then stops the job if the worker is stopping. If that happens inside a database
+transaction, Rails commits the transaction (we checked Rails 8.1: leaving a transaction with `throw` commits it, only an
+error rolls it back).
+
+So call `set!` last in the transaction, or after it:
 
 ```ruby
 @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
   Order.transaction do
     order.import!
     order.invoice!
-    step.set!(order.id)    # last: the order is either fully done and saved, or not done at all
+    step.set!(order.id)    # last, so a stop here keeps the whole order
   end
 end
 ```
 
-With `set!` in the middle, between `import!` and `invoice!`, a stop there commits the import, skips the invoice, and
-moves the cursor past the order, so the invoice is never made.
+If `set!` sat between `import!` and `invoice!`, a stop there would save the import, skip the invoice, and move the
+cursor past the order. The invoice would never be made.
 
 ## Batches
 
