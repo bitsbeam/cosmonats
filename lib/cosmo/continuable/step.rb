@@ -10,6 +10,8 @@ module Cosmo
       # @return [Object] where the step got to: its +start:+, or what was last given to {#set!}
       attr_reader :cursor
 
+      # Starts a step at +cursor+: its +start:+, or where an earlier run of the job stopped in it.
+      #
       # @param name [String]
       # @param cursor [Object]
       # @param resumed [Boolean] whether an earlier run of the job stopped in this step
@@ -51,16 +53,22 @@ module Cosmo
         @continuation.checkpoint!
       end
 
+      # Tells whether the job is coming back to this step, so it can skip what it already did.
+      #
       # @return [Boolean] whether an earlier run of the job stopped in this step
       def resumed?
         @resumed
       end
 
+      # Tells whether this run made progress in the step.
+      #
       # @return [Boolean] whether this run moved the cursor
       def advanced?
         @cursor != @initial_cursor
       end
 
+      # The step as the job's message carries it.
+      #
       # @return [Array(String, Object)] the name and the cursor
       def to_a
         [name, cursor]

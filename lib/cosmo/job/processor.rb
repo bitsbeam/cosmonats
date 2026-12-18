@@ -20,6 +20,8 @@ module Cosmo
       # Seconds before the first retry of telling the batch, doubled after each try.
       NOTIFY_DELAY = 1
 
+      # Checks the CLI's stream options before the worker starts, so a typo fails at boot.
+      #
       # @param options [Hash] the CLI options
       # @return [void]
       # @raise [UnknownJobStreamError] when --streams/--stream or COSMO_JOBS_STREAMS names an unconfigured stream
@@ -27,6 +29,8 @@ module Cosmo
         StreamFilter.from(options[:streams]).validate!
       end
 
+      # Lists the streams this worker pulls from, for the heartbeat and the web UI's Processes page.
+      #
       # @return [Array<String>] job streams pulled from, plus +scheduled+ when dispatching scheduled jobs
       def subscriptions
         names = @consumers.map { |(_, config, _)| config[:stream].to_s }.uniq
@@ -34,6 +38,8 @@ module Cosmo
         names
       end
 
+      # Lists the jobs this worker runs right now, for the heartbeat that feeds the web UI's Busy tab.
+      #
       # @return [Array<Hash>] the jobs running right now, each with its +:jid+, +:class+, +:args+ (cut to
       #   ARGS_LIMIT bytes), +:retry+, +:stream+, delivery attempt as +:delivery+ and +:started_at+
       def jobs

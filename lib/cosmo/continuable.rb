@@ -56,6 +56,8 @@ module Cosmo
     # Seconds a job waits before it resumes after an error.
     RESUME_DELAY = 5
 
+    # Sets up a job class to run in steps: wraps its +perform+ so a checkpoint or a wait can stop it.
+    #
     # @param base [Class] the job class
     # @return [void]
     # @raise [ArgumentError] when the class records chains
@@ -68,6 +70,8 @@ module Cosmo
     # A signal's name: one NATS subject token.
     SIGNAL_FORMAT = /\A[\w-]{1,64}\z/
 
+    # Reads a job class's +resumptions:+ option, or the default {RESUMPTIONS}.
+    #
     # @param klass [Class] a job class
     # @return [Integer] how many times its jobs resume before they are given up on
     def self.resumptions(klass)
@@ -152,11 +156,16 @@ module Cosmo
       Logger.debug e
     end
 
+    # Where waiting jobs and their signals are stored.
+    #
     # @return [API::Waits]
     def self.waits
       API::Waits.instance
     end
 
+    # Marks a waiting job's record as being woken, with a compare-and-set on its revision, so two wakers
+    # arriving together don't both publish it. A waker that claimed it before, such as a retried {Wake}, may go on.
+    #
     # @param jid [String]
     # @param record [Hash]
     # @param revision [Integer]
@@ -170,6 +179,8 @@ module Cosmo
 
     # Wraps the job's +perform+ to end it quietly when a checkpoint stops it.
     module Runner
+      # Runs the job's +perform+ and stops quietly when a checkpoint or a wait throws out of it.
+      #
       # @param args [Array] the job's arguments
       # @return [Object] what the job's +perform+ returns, or nil when it stopped at a checkpoint
       def perform(*args)
@@ -179,6 +190,8 @@ module Cosmo
 
     attr_writer :continuation
 
+    # The job's progress: finished steps, the current step and its cursor, +ctx+ and the wait, if any.
+    #
     # @return [Continuation] the job's progress
     def continuation
       @continuation ||= Continuation.new
@@ -217,6 +230,9 @@ module Cosmo
       continuation.await(name, timeout:)
     end
 
+    # A Hash the job's steps share. It's saved in the job's message, so values set in one step are there in
+    # the next, even after the job waits or resumes on another worker.
+    #
     # @return [Hash] values kept between steps and across resumes: JSON values under Symbol keys, at most
     #   {Continuation::CTX_LIMIT} bytes
     def ctx

@@ -24,6 +24,8 @@ module Cosmo
       # @return [Array<String>] the signals whose steps this run finished: delete them once the job's message is settled
       attr_reader :consumed
 
+      # Rebuilds a job's progress from the state its message carries, or starts fresh when there is none.
+      #
       # @param state [Hash, nil] what the job's message carries, see {#state}
       # @param stopping [#call] whether the worker is stopping
       # @param jid [String, nil] the job's id
@@ -109,11 +111,15 @@ module Cosmo
         @batch = bid
       end
 
+      # Tells whether the job is inside a step right now.
+      #
       # @return [Boolean] whether a step is running
       def running?
         @running
       end
 
+      # Names the step the job is inside right now.
+      #
       # @return [String, nil] the name of the running step
       def step_name
         @current&.name if @running
@@ -129,21 +135,29 @@ module Cosmo
         throw self
       end
 
+      # Tells whether this run made progress, so a failure resumes the job instead of retrying it from the start.
+      #
       # @return [Boolean] whether this run finished a step or moved a cursor
       def advanced?
         @advanced
       end
 
+      # Tells whether the job stopped at a checkpoint because the worker is shutting down.
+      #
       # @return [Boolean] whether a checkpoint stopped this run
       def interrupted?
         @interrupted
       end
 
+      # Tells whether a step stopped the job to wait for a time, a signal or a batch.
+      #
       # @return [Boolean] whether a step made the job wait
       def waiting?
         !@wait.nil?
       end
 
+      # Builds what the job's message carries when it's published again, so the next run picks up where this one stopped.
+      #
       # @param failures [Integer] failed runs so far
       # @param resumptions [Integer] resumptions so far
       # @return [Hash{Symbol => Object}] what the job's message carries: the steps it finished, the step it stopped in

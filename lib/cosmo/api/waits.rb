@@ -13,6 +13,8 @@ module Cosmo
       # Waiting jobs per page.
       LIMIT = 25
 
+      # The shared instance, so every caller reads and writes the same +_cosmowaits+ bucket.
+      #
       # @return [Waits]
       def self.instance
         @instance ||= new
@@ -22,6 +24,8 @@ module Cosmo
         @kv = KV.new(BUCKET, { replicas: Config.services.num_replicas })
       end
 
+      # Stores a waiting job under +job.<jid>+, with everything needed to publish it again when it wakes.
+      #
       # @param jid [String]
       # @param record [Hash] what {Continuable.wake} needs to publish the job again
       # @return [void]
@@ -29,6 +33,8 @@ module Cosmo
         @kv.set("job.#{jid}", Utils::Json.dump(record))
       end
 
+      # Reads a waiting job's record. The revision lets a waker claim it with {#claim}, so only one waker wins.
+      #
       # @param jid [String]
       # @return [Array(Hash, Integer), nil] the waiting job's record and its revision, nil when it doesn't wait
       def find(jid)
@@ -58,6 +64,8 @@ module Cosmo
         @kv.erase("job.#{jid}")
       end
 
+      # Counts the waiting jobs. NATS does the counting, so no record is read.
+      #
       # @return [Integer] how many jobs wait, counted by the server
       def count
         @kv.direct_count("job.>")
@@ -111,6 +119,9 @@ module Cosmo
         true
       end
 
+      # Stores a signal under +signal.<jid>.<name>+, replacing an earlier one of the same name. It stays
+      # until the step that received it finishes, see {#consume}.
+      #
       # @param jid [String]
       # @param name [String]
       # @param data [Hash]
@@ -119,6 +130,8 @@ module Cosmo
         @kv.set("signal.#{jid}.#{name}", Utils::Json.dump(data))
       end
 
+      # Reads a stored signal's data.
+      #
       # @param jid [String]
       # @param name [String]
       # @return [Hash, nil] the signal's data, nil when it wasn't sent
@@ -127,6 +140,8 @@ module Cosmo
         entry&.value && Utils::Json.parse(entry.value)
       end
 
+      # Deletes signals the job has used, once its message is settled past the step that received them.
+      #
       # @param jid [String]
       # @param names [Array<String>]
       # @return [void]
