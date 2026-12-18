@@ -15,6 +15,8 @@ module Cosmo
       ERRORS = [NATS::IO::Timeout, NATS::IO::ConnectError, NATS::IO::ConnectionClosedError,
                 NATS::IO::StaleConnectionError].freeze
 
+      # The process-wide circuit, so a failure one request sees makes every request skip NATS.
+      #
       # @return [Circuit]
       def self.instance
         @instance ||= new
@@ -25,6 +27,9 @@ module Cosmo
         @tripped_at = nil
       end
 
+      # Tells whether a request should answer without NATS. A disconnected client trips the circuit, so it stays open
+      # for OPEN_FOR seconds.
+      #
       # @return [Boolean] whether requests should skip NATS
       def open?
         return true if tripped?

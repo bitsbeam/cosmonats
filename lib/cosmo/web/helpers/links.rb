@@ -19,12 +19,18 @@ module Cosmo
           %(<a #{attrs} href="#{h(url)}" target="_blank" rel="noopener noreferrer">#{h(jid)}</a>)
         end
 
+        # Fills +config.web.jid_link+ for one job: a template's +%{jid}+, +%{class}+ and +%{stream}+, escaped, or the
+        # callable's result.
+        #
         # @param data [Hash] the job's payload, with +:stream+ when known
         # @return [String, nil] the http(s) URL +config.web.jid_link+ gives for the job, nil without one or on error
         def jid_url(data)
           resolve_link(Config.web.jid_link, data, %w[jid class stream], data[:jid])
         end
 
+        # Fills +config.web.bid_link+ for one batch: a template's +%{bid}+ and +%{parent_id}+, escaped, or the
+        # callable's result.
+        #
         # @param data [Hash] the batch's +:bid+, +:parent_id+ and +:description+
         # @return [String, nil] the http(s) URL +config.web.bid_link+ gives for the batch, nil without one or on error
         def bid_url(data)

@@ -20,6 +20,9 @@ module Cosmo
       # The most labels on the x axis.
       LABELS = 5
 
+      # Sets the y axis from the day with the most successful runs, rounded up to a round number, and scales the failure
+      # bars to the day with the most failures.
+      #
       # @param series [Array<Hash>] +{ date:, count:, failed:, exec_ms: }+ per day, oldest first
       def initialize(series)
         @series = series
@@ -27,21 +30,29 @@ module Cosmo
         @failed_top = [series.map { _1[:failed] }.max.to_i, 1].max
       end
 
+      # Tells whether no day had a run, successful or failed, so the view shows an empty state instead of the chart.
+      #
       # @return [Boolean]
       def empty?
         @series.all? { _1[:count].zero? && _1[:failed].zero? }
       end
 
+      # Builds the SVG path of the line through each day's successful runs.
+      #
       # @return [String] the path of the runs line
       def line
         @series.each_with_index.map { |day, index| "#{index.zero? ? "M" : "L"}#{x(index)} #{y(day[:count])}" }.join(" ")
       end
 
+      # Builds the SVG path that fills the space under the runs line, closed along the bottom edge.
+      #
       # @return [String] the path of the area under the runs line
       def area
         "#{line} L#{x(@series.size - 1)} #{HEIGHT} L#{x(0)} #{HEIGHT} Z"
       end
 
+      # Builds the SVG path of the failure bars along the bottom, on their own scale up to FAILED units tall.
+      #
       # @return [String] the path of the failure bars, one per day with failures
       def failures
         width = ((WIDTH / [@series.size, 1].max.to_f) * 0.42).clamp(2, BAR).round(1)
@@ -53,16 +64,22 @@ module Cosmo
         end.join(" ")
       end
 
+      # Builds the SVG path of the grid lines across the chart, one per tick from the zero line up.
+      #
       # @return [String] the path of the horizontal grid lines
       def grid
         (0..TICKS).map { "M0 #{(HEIGHT - (PLOT * _1 / TICKS.to_f)).round(1)} H#{WIDTH}" }.join(" ")
       end
 
+      # The successful runs the y axis prints beside each grid line.
+      #
       # @return [Array<Integer>] the y axis values, top down
       def ticks
         TICKS.downto(0).map { (@top * _1 / TICKS.to_f).round }
       end
 
+      # Up to LABELS dates as month/day, spread from the first day to the last.
+      #
       # @return [Array<String>] the x axis labels, evenly spread
       def labels
         count = [LABELS, @series.size].min
@@ -71,6 +88,9 @@ module Cosmo
         (0...count).map { label(@series[count == 1 ? 0 : ((@series.size - 1) * _1 / (count - 1).to_f).round][:date]) }
       end
 
+      # The hover targets the view lays over the chart: a column per day centered on its point on the line, with the
+      # tooltip's date and numbers.
+      #
       # @return [Array<Hash>] per day the hover column +left+/+width+ and the dot +top+, in percent, with the numbers
       def points
         slot = 100.0 / [@series.size, 1].max

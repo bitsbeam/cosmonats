@@ -8,12 +8,16 @@ module Cosmo
         # The most chain links a list row shows; the run's own page shows them all.
         STEPS = 6
 
+        # Cuts a chain's links to the first STEPS, so a list row stays short; the view shows the rest as a +N count.
+        #
         # @param links [Array<API::Batch::Link>]
         # @return [Array<API::Batch::Link>] the links a list row shows
         def steps(links)
           links.first(STEPS)
         end
 
+        # The status a batch shows: open until it is finalized, then failed when any of its jobs failed, else success.
+        #
         # @param batch [API::Batch]
         # @return [Array(String, String)] the batch's status label and its CSS color
         def batch_status(batch)
@@ -22,6 +26,9 @@ module Cosmo
           batch.stats[:failed].to_i.positive? ? ["failed", "var(--warn)"] : ["success", "var(--ok)"]
         end
 
+        # The label and color a chain link shows: green when done, red when failed, the accent while running, faint
+        # otherwise.
+        #
         # @param state [Symbol] a chain link's state, see {API::Batch::Link}
         # @return [Array(String, String)] its label and CSS color
         def link_status(state)
@@ -38,6 +45,8 @@ module Cosmo
           batch.meta[:chain]&.size || batch.nested_count
         end
 
+        # Builds the link to a batch's own page, keeping the list view the user picked.
+        #
         # @param bid [String]
         # @param view [String, nil] the list view to keep, +cards+ or +table+
         # @return [String] the URL of the batch's own page
@@ -59,6 +68,8 @@ module Cosmo
           %(#{html}<a class="ext" href="#{h(url)}" target="_blank" rel="noopener noreferrer" title="Open outside">↗</a>)
         end
 
+        # Builds the breadcrumb on a batch's page, one entry per batch its nested id names.
+        #
         # @param bid [String]
         # @return [Array<Array(String, String)>] the breadcrumb to a batch: each batch its id names, outermost first,
         #   as its id and its own name

@@ -25,6 +25,8 @@ module Cosmo
         end
       end
 
+      # Redirects to an internal route, with the mount prefix added.
+      #
       # @param url [String] an internal route
       # @param status [Integer]
       # @return [Array] the Rack response
@@ -45,6 +47,8 @@ module Cosmo
         respond_with 200, body: File.binread(path), headers: { "content-type" => content_type }.merge(headers || {})
       end
 
+      # Answers 200 with an HTML body.
+      #
       # @param body [String] the HTML to send
       # @return [Array] the Rack response
       def ok(body = "")
@@ -52,11 +56,15 @@ module Cosmo
         respond_with 200, body:, headers:
       end
 
+      # Answers 204 with an empty body, which htmx takes as nothing to swap.
+      #
       # @return [Array] the Rack response
       def no_content
         respond_with 204, body: ""
       end
 
+      # Answers 404 with a small HTML notice that fits where a page or panel would go.
+      #
       # @return [Array] the Rack response
       def not_found
         body = "<div class=\"empty\"><b>404</b>Not found</div>"
