@@ -12,9 +12,10 @@ module Cosmo
       # A slice of batches, newest first, with the cursors that lead to its neighbours (nil when there is none).
       Page = Struct.new(:batches, :newer, :older)
 
-      # A link of a {Cosmo::Chain} run: its name, its batch once the link started, and its state, one of
-      # +:done+, +:failed+, +:running+, +:waiting+ (not started yet) and +:skipped+ (never run, as the run is over).
-      Link = Struct.new(:name, :state, :batch)
+      # A node of a {Cosmo::Workflow} run, or a link of a {Cosmo::Chain} run: its name, the nodes it runs after, its
+      # batch once the node started, and its state, one of +:done+, +:failed+, +:running+, +:waiting+ (not started
+      # yet) and +:skipped+ (never run, as a node it runs after failed or was skipped, or the run is over).
+      Node = Struct.new(:name, :after, :state, :batch)
 
       # What was read of finished batches, kept per Ruby process: a finished batch no longer changes, so the web UI's
       # refreshes read it once. Holds up to +limit+ batches, dropping the oldest first.
@@ -151,7 +152,7 @@ module Cosmo
         @meta = Utils::Json.parse(meta) if meta
       end
 
-      # Reads the batch's meta (+created_at+, +description+, +chain+) once and keeps it.
+      # Reads the batch's meta (+created_at+, +description+, +workflow+) once and keeps it.
       #
       # @return [Hash] the batch's stored metadata, empty when it has none
       def meta
@@ -187,14 +188,14 @@ module Cosmo
         lasting(:nested_count) { kv.direct_count("#{bid}.*.meta") }
       end
 
-      # The links of a {Cosmo::Chain} run, in the order the chain declares them.
+      # The nodes of a {Cosmo::Workflow} run, or the links of a {Cosmo::Chain} run, in the order the run added them.
       #
-      # @return [Array<Link>, nil] nil for a batch that isn't a chain run
-      def chain
-        names = meta[:chain]&.map { |l| l[:name] }
-        return unless names
+      # @return [Array<Node>, nil] nil for a batch that isn't a run
+      def workflow
+        recorded = meta[:workflow]
+        return unless recorded
 
-        lasting(:chain) { links(names) }
+        lasting(:workflow) { nodes(recorded) }
       end
 
       # The text the batch was created with, which tells batches apart in the web UI.
@@ -283,17 +284,17 @@ module Cosmo
         end
       end
 
-      def links(names)
-        started = children(limit: names.size).to_h { |b| [b.name, b] }
+      def nodes(recorded)
+        started = children(limit: recorded.size).to_h { |b| [b.name, b] }
+        states = Cosmo::Workflow.states(recorded) { |name| started[name]&.then { |b| node_state(b) } }
         over = ready?
-        names.map do |name|
-          batch = started[name]
-          Link.new(name, link_state(batch, over), batch)
+        recorded.map do |n|
+          state = over && states[n[:name]] == :waiting ? :skipped : states[n[:name]]
+          Node.new(n[:name], n[:after], state, started[n[:name]])
         end
       end
 
-      def link_state(batch, over)
-        return over ? :skipped : :waiting unless batch
+      def node_state(batch)
         return :running unless batch.ready?
 
         batch.stats[:failed].to_i.positive? ? :failed : :done

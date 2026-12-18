@@ -3,17 +3,28 @@
 module Cosmo
   class Web
     module Helpers
-      # The Batches pages: batch and chain link states, links to a batch's own page, and its breadcrumb.
+      # The Batches pages: batch and workflow node states, links to a batch's own page, and its breadcrumb.
       module Batches
-        # The most chain links a list row shows; the run's own page shows them all.
+        # The most nodes of a run a list row shows; the run's own page shows them all.
         STEPS = 6
 
-        # Cuts a chain's links to the first STEPS, so a list row stays short; the view shows the rest as a +N count.
+        # Cuts a run's nodes to the first STEPS, so a list row stays short; the view shows the rest as a +N count.
         #
-        # @param links [Array<API::Batch::Link>]
-        # @return [Array<API::Batch::Link>] the links a list row shows
-        def steps(links)
-          links.first(STEPS)
+        # @param nodes [Array<API::Batch::Node>]
+        # @return [Array<API::Batch::Node>] the nodes a list row shows
+        def steps(nodes)
+          nodes.first(STEPS)
+        end
+
+        # Groups a run's nodes by how deep they sit: a node goes one level after the deepest node it runs after, so
+        # the nodes of a level can run side by side and a chain gets one node per level.
+        #
+        # @param nodes [Array<API::Batch::Node>] in the order the run added them
+        # @return [Array<Array<API::Batch::Node>>] the levels, first to last
+        def levels(nodes)
+          depth = {}
+          nodes.each { |n| depth[n.name] = (n.after.filter_map { |a| depth[a] }.max || -1) + 1 }
+          nodes.group_by { |n| depth[n.name] }.sort.map(&:last)
         end
 
         # The status a batch shows: open until it is finalized, then failed when any of its jobs failed, else success.
@@ -26,23 +37,23 @@ module Cosmo
           batch.stats[:failed].to_i.positive? ? ["failed", "var(--warn)"] : ["success", "var(--ok)"]
         end
 
-        # The label and color a chain link shows: green when done, red when failed, the accent while running, faint
+        # The label and color a workflow node shows: green when done, red when failed, the accent while running, faint
         # otherwise.
         #
-        # @param state [Symbol] a chain link's state, see {API::Batch::Link}
+        # @param state [Symbol] a node's state, see {API::Batch::Node}
         # @return [Array(String, String)] its label and CSS color
         def link_status(state)
           tone = { done: "var(--ok)", failed: "var(--err)", running: "var(--acc)" }.fetch(state, "var(--faint)")
           [state.to_s, tone]
         end
 
-        # How many nested batches a batch's page lists, counted without reading them: a chain run's links, those not
-        # started included, or the batches nested in it.
+        # How many nested batches a batch's page lists, counted without reading them: a run's nodes, those not started
+        # included, or the batches nested in it.
         #
         # @param batch [API::Batch]
         # @return [Integer]
         def nested(batch)
-          batch.meta[:chain]&.size || batch.nested_count
+          batch.meta[:workflow]&.size || batch.nested_count
         end
 
         # Builds the link to a batch's own page, keeping the list view the user picked.

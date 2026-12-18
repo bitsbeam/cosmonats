@@ -108,7 +108,7 @@ RSpec.describe Cosmo::Chain do
       expect(tags.index("totals-1")).to be > tags.index("import-1")
       expect(tags.index("totals-2")).to be > tags.index("import-2")
       expect(Cosmo::API::Batch.new(jid[0, 16]).description).to eq("ReportJob([1,2])")
-      expect(Cosmo::API::Batch.new("#{jid[0, 16]}.acc-1").chain.map { [_1.name, _1.state] }).to eq([["step", :done], ["step_2", :done]])
+      expect(Cosmo::API::Batch.new("#{jid[0, 16]}.acc-1").workflow.map { [_1.name, _1.state] }).to eq([["step", :done], ["step_2", :done]])
     end
 
     it "stops after a link whose job is dead-lettered, and completes the run with the links that ran" do
@@ -129,7 +129,7 @@ RSpec.describe Cosmo::Chain do
       sleep 0.5
       expect(results.find { _1[:event] == :complete }).to include(id: 3, stats: include(total: 1, succeeded: 0, failed: 1))
       expect(results.none? { _1[:event] == :success || _1[:tag] }).to be(true)
-      expect(Cosmo::API::Batch.new("#{jid[0, 16]}.1").chain.map(&:state)).to eq(%i[failed skipped])
+      expect(Cosmo::API::Batch.new("#{jid[0, 16]}.1").workflow.map(&:state)).to eq(%i[failed skipped])
     end
 
     it "fires the run's success callback once every link succeeded" do

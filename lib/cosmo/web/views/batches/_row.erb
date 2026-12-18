@@ -5,13 +5,14 @@
   <% failed = stats[:failed].to_i -%>
   <% done = total - stats[:pending].to_i -%>
   <% status, tone = @state ? link_status(@state) : batch_status(b) -%>
-  <% links = b.chain -%>
+  <% nodes = b.workflow -%>
   <% count = nested(b) -%>
   <div class="trow hover t-batches">
     <div class="stack">
       <div class="bid"><%= batch_link(b, label: @label || b.bid, view: @view) %></div>
+      <% if @after&.any? -%><span class="small-mono faint">after <%= h(@after.join(', ')) %></span><% end -%>
       <% if b.description && !@state -%><span class="batch-desc ellip"><%= description_html(b.description) %></span><% end -%>
-      <% if links -%><span class="steps"><% shown = @head ? links : steps(links) -%><% shown.each do |l| -%><span style="--tone:<%= link_status(l.state).last %>"><%= h(l.name) %></span><% end -%><% if links.size > shown.size -%><span class="more">+<%= links.size - shown.size %></span><% end -%></span><% end -%>
+      <% if nodes -%><%= render('batches/_steps', { nodes:, head: @head }) %><% end -%>
       <% if count.positive? -%><a class="kids-link mono" href="<%= h(batch_path(b.bid, @view)) %>"><%= compact_number(count) %> nested &rarr;</a><% end -%>
     </div>
     <span class="pill" style="--tone:<%= tone %>"><%= status %></span>
@@ -33,7 +34,10 @@
 <% else -%>
   <% status, tone = link_status(@state) -%>
   <div class="trow t-batches">
-    <span class="mono strong ellip faint"><%= h(@label) %></span>
+    <div class="stack">
+      <span class="mono strong ellip faint"><%= h(@label) %></span>
+      <% if @after&.any? -%><span class="small-mono faint">after <%= h(@after.join(', ')) %></span><% end -%>
+    </div>
     <span class="pill" style="--tone:<%= tone %>"><%= status %></span>
     <span></span><span class="num faint">—</span><span class="num faint">—</span><span class="num faint">—</span><span class="mute">—</span><span class="mute">—</span>
   </div>

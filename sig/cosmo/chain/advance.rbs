@@ -1,9 +1,0 @@
-module Cosmo
-  module Chain
-    class Advance
-      def on_complete: (Hash[Symbol, untyped] status, Hash[Symbol, untyped] options) -> void
-
-      def following: (::String run, ::String name) -> Hash[Symbol, untyped]?
-    end
-  end
-end

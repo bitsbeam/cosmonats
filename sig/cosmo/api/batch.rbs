@@ -27,8 +27,9 @@ module Cosmo
         attr_accessor older: ::Integer?
       end
 
-      class Link < Struct[untyped]
+      class Node < Struct[untyped]
         attr_accessor name: ::String
+        attr_accessor after: Array[::String]
         attr_accessor state: Symbol
         attr_accessor batch: Batch?
       end
@@ -67,7 +68,7 @@ module Cosmo
 
       def nested_count: () -> ::Integer
 
-      def chain: () -> Array[Link]?
+      def workflow: () -> Array[Node]?
 
       def description: () -> ::String?
 
@@ -95,9 +96,9 @@ module Cosmo
 
       def lasting: [T] (Symbol key) { () -> T } -> T
 
-      def links: (Array[::String] names) -> Array[Link]
+      def nodes: (Array[Hash[Symbol, untyped]] recorded) -> Array[Node]
 
-      def link_state: (Batch? batch, bool over) -> Symbol
+      def node_state: (Batch batch) -> Symbol
 
       def live_stats: () -> Hash[Symbol, untyped]
 

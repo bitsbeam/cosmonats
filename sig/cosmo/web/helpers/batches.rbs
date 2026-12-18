@@ -4,7 +4,9 @@ module Cosmo
       module Batches
         STEPS: ::Integer
 
-        def steps: (Array[API::Batch::Link] links) -> Array[API::Batch::Link]
+        def steps: (Array[API::Batch::Node] nodes) -> Array[API::Batch::Node]
+
+        def levels: (Array[API::Batch::Node] nodes) -> Array[Array[API::Batch::Node]]
 
         def batch_status: (API::Batch batch) -> [::String, ::String]
 

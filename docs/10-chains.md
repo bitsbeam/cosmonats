@@ -91,6 +91,52 @@ end
 - `on(:success, ...)` runs only when every link finished without failures.
 - `status[:total]` is the number of links that ran. `status[:failed]` is 1 if a link failed, and 0 otherwise.
 
+## Workflows
+
+A chain runs its links in a line: each one waits for the link before it. Sometimes a job only needs some of the earlier
+work. A workflow lets each group of jobs say what it waits for. A group in a workflow is called a node.
+
+```ruby
+class PublishArticleJob
+  include Cosmo::Job
+  include Cosmo::Workflow
+
+  def perform(id)
+    workflow(key: id, description: "Publish article #{id}") do |w|
+      w.node :fetch,   FetchArticleJob, id
+      w.node :parse,   ParseArticleJob, id, after: :fetch
+      w.node :images,  [ResizeImagesJob, id, :small], [ResizeImagesJob, id, :large], after: :fetch
+      w.node :index,   IndexArticleJob, id, after: :parse
+      w.node :release, ReleaseArticleJob, id, after: [:index, :images]
+    end.on(:complete, ArticleDone, id:)
+  end
+end
+```
+
+`parse` and `images` start together once `fetch` is done. `index` starts as soon as `parse` is done, without waiting for
+`images`. `release` waits for both. As a chain, `index` would also have to wait for `images`.
+
+Use a workflow when branches take different amounts of time. When every step waits for all the work before it, a chain
+is shorter to write.
+
+A node works like a link:
+
+- It's one job, or several jobs in brackets that run at the same time, at most 100.
+- It needs a name. `after:` takes one name or a list.
+- `after:` can only name nodes added before it. So you add nodes in an order where everything a node waits for comes
+  first, and a workflow can never wait for itself in a loop.
+- It's done when all of its jobs have finished, fanned-out jobs included.
+
+A workflow holds at most 100 nodes. Keys, `on` callbacks and `perform_sync` work as for chains. A job can start
+chains and workflows together, as long as each has its own key.
+
+When a node has a failed job, the nodes that wait for it never run, and neither do the nodes that wait for those. The
+web UI shows them as skipped. Nodes that don't wait for the failed one keep going. When nothing is running and nothing
+more can start, the workflow is done and its callbacks run: `status[:total]` is the number of nodes that ran, and
+`status[:failed]` the number of those that failed.
+
+Under the hood, a chain is a workflow in which each link waits for the link before it.
+
 ## Why not call the next job yourself?
 
 For a chain of single jobs, each job could simply call the next one with `perform_async` as its last line. A chain
@@ -143,4 +189,5 @@ A few things follow from this:
   chains are done.
 - Don't call `fan_out` in a job that starts chains. Both would use the job's batch.
 - A link's jobs get fixed jids, so a retry never enqueues them twice.
-- A run's page in the web UI lists every link with its state: done, failed, running, waiting or skipped.
+- A run's page in the web UI lists every link with its state: done, failed, running, waiting or skipped. For a
+  workflow it also shows what each node waits for, and groups the nodes that can run at the same time.

@@ -1,0 +1,35 @@
+module Cosmo
+  module Workflow
+    class Run
+      attr_reader key: ::String
+
+      attr_reader description: ::String?
+
+      attr_reader nodes: Array[Hash[Symbol, untyped]]
+
+      attr_reader callbacks: Array[[Symbol, Class, Hash[Symbol, untyped]]]
+
+      def initialize: (::String key, ::String? description) -> void
+
+      def node: ((Symbol | ::String) name, *untyped parts, ?after: (Symbol | ::String | Array[Symbol | ::String])?) -> self
+
+      def on: (Symbol event, Class klass, **untyped opts) -> self
+
+      def start: (::String parent) -> void
+
+      def kind: () -> ::String
+
+      def part: () -> ::String
+
+      private
+
+      def add: (::String name, Array[untyped] parts, Array[::String] after) -> self
+
+      def job: (untyped target, Array[untyped] args) -> Hash[Symbol, untyped]
+
+      def named: (::String name) -> ::String
+
+      def taken?: (::String name) -> bool
+    end
+  end
+end
