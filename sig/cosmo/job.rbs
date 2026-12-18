@@ -52,5 +52,9 @@ module Cosmo
     def fan_out: (?description: ::String?) { () -> untyped } -> Batch
 
     def logger: () -> untyped
+
+    private
+
+    def fan_out_id: () -> ::String
   end
 end

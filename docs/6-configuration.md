@@ -72,6 +72,8 @@ Cosmo.configure do |config|
   config.dead.enabled = false        # drop jobs that give up instead of parking them
   config.scheduled.enabled = false   # no scheduled stream or scheduler: perform_in/perform_at and crons raise
   config.batches.expiry = "1d"       # how long batch tracking data lives (default 3d)
+  config.waits.max_wait = "7d"       # how long an await without timeout: waits before :timeout (default 30d)
+  config.waits.signal_ttl = "7d"     # how long a signal no job has read is kept (default 30d)
   config.metrics.retention = "90d"   # how long the Metrics tab's per-day numbers are kept (default 30d)
   config.metrics.enabled = false     # record nothing and hide the Metrics tab
 end

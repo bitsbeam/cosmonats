@@ -14,6 +14,8 @@ module Cosmo
 
       def set: (::String | ::Integer key, untyped value, ?ttl: ::Integer?) -> ::Integer
 
+      def put: (::String | ::Integer key, untyped value, ttl: Numeric) -> ::Integer
+
       def get: (::String | ::Integer key) -> untyped
 
       def create: (::String | ::Integer key, untyped value) -> ::Integer

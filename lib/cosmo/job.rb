@@ -13,6 +13,8 @@ require "cosmo/job/processor"
 module Cosmo
   # Include it in a class to make it a job: a +perform+ method that runs in a worker, enqueued with +perform_async+.
   module Job
+    # Adds the class methods (+options+, +perform_async+ and the rest) to a job class.
+    #
     # @param base [Class] the job class including Job
     # @return [void]
     def self.included(base)
@@ -77,6 +79,8 @@ module Cosmo
       end
       alias cosmo_options options
 
+      # Tells whether only a limited number of this class's jobs may run at once.
+      #
       # @return [Boolean] whether +limit[:concurrency]+ is configured
       def limits_concurrency?
         !!concurrency_options
@@ -150,6 +154,8 @@ module Cosmo
         Setter.new(self, options)
       end
 
+      # Enqueues the job to run as soon as a worker is free.
+      #
       # @param args [Array] arguments passed to the job's +perform+
       # @return [String, nil] the job's jid, or nil when a client middleware stopped the publish
       def perform_async(*args)
@@ -171,6 +177,8 @@ module Cosmo
         Enqueuer.enqueue_many(name, list, default_options.merge(options), batch: Batch.current, jids:)
       end
 
+      # Enqueues the job to run at a given time. It waits in the +scheduled+ stream until then.
+      #
       # @param timestamp [Time, Integer] when the job runs
       # @param args [Array] arguments passed to the job's +perform+
       # @return [String, nil] the job's jid, or nil when a client middleware stopped the publish
@@ -178,6 +186,8 @@ module Cosmo
         perform(*args, at: timestamp)
       end
 
+      # Enqueues the job to run after a delay. It waits in the +scheduled+ stream until then.
+      #
       # @param interval [Numeric] seconds from now until the job runs
       # @param args [Array] arguments passed to the job's +perform+
       # @return [String, nil] the job's jid, or nil when a client middleware stopped the publish
@@ -231,13 +241,20 @@ module Cosmo
     # @yieldreturn [Object]
     # @return [Batch] the nested batch
     def fan_out(description: self.class.name, &)
-      bid = jid.match?(/\A\h{24}\z/) ? jid[0, 16] : jid
-      Batch.new(bid:, parent: batch_id, description:).tap { |b| b.jobs(retriable: true, &) }
+      Batch.new(bid: fan_out_id, parent: batch_id, description:).tap { |b| b.jobs(retriable: true, &) }
     end
 
+    # Cosmo's logger, so a job's lines carry the same tags as the worker's.
+    #
     # @return [::Logger]
     def logger
       Logger.instance
+    end
+
+    private
+
+    def fan_out_id
+      jid.match?(/\A\h{24}\z/) ? jid[0, 16] : jid
     end
   end
 end

@@ -97,6 +97,22 @@ CLI → Engine → ThreadPool
   scheduled stream; one before is a failure, and `retry:` counts `failures` + deliveries. Past `resumptions:` (default
   `RESUMPTIONS`) it is given up on with `ResumeLimitError`; the dead payload keeps progress without counts. Can't be
   combined with `Chain`. `Engine.stopping?` answers the ActiveJob adapter's `stopping?` for Rails' own continuations.
+  Waits: `step(name, in:/at:)`, `await(name, timeout:)` (inside a step only) and `fan_out` inside a step (batch
+  `<fan_out id>-<step>`, waited for after the step) `throw` with `Continuation#wait` set (`token` = the job's wait
+  count, plus `until`, `signal` or `batch`); `Job::Processor#park` stores the job (class, args, options, state) in the
+  `_cosmowaits` KV bucket (`API::Waits`, key `job.<jid>`) and acks without notifying its batch. `Continuable.park` sets
+  the waker: a `Continuable::Wake` delayed job (jid `<jid>-wake-<token>`), `Wake` as the batch's `:complete` callback,
+  or a self-wake when the awaited signal is already stored (`signal.<jid>.<name>`). `Continuable.wake` claims the record
+  with a revision CAS (`waking:` reason; a retry of the same reason may finish), publishes it (dedup `<jid>-wake-<token>`,
+  `timeout:` in the state for a timeout) and deletes it; a stale token does nothing. A resumed `await` step reruns and
+  reads the signal from KV (preferred over a timeout); signals of finished steps (`Continuation#consumed`) are deleted
+  once the message is settled, or expire after `config.waits.signal_ttl` (`API::KV#put`; the bucket allows message TTLs);
+  an `await` without `timeout:` gets `config.waits.max_wait`. `ctx` (≤ `CTX_LIMIT` JSON bytes) and the step's signals ride in the state. `halt!`
+  `throw`s and the job finishes as a success. Waiting doesn't count toward `resumptions:`; inline waits raise.
+  The Jobs page's Waiting tab reads `API::Waits` (`count` is a server-side count, as records and signals are `erase`d
+  without tombstones; `page` pages the sorted `job.*` keys) and acts through `resume` (a `manual` wake), `signal!` and
+  `cancel` (claims, drops the record, its signals and timer, and notifies the batch as failed). A wake by anything
+  but its timer purges the wait's `Wake` timer from `scheduled` (`Continuable.drop_timer`).
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise
@@ -188,7 +204,7 @@ are eagerly loaded by the CLI.
 
 - **Cosmo's internal storage**: every stream and KV bucket Cosmo keeps for itself is named `_cosmo<domain>`, one word
   per domain: streams `_cosmototals`, `_cosmometrics`, `_cosmobatches`; KV buckets `_cosmobatches`,
-  `_cosmoprocesses`, `_cosmojobs`, `_cosmolimits` (NATS shows those as `KV__cosmo…`). The web UI's Streams page hides `_cosmo*` and
+  `_cosmoprocesses`, `_cosmojobs`, `_cosmolimits`, `_cosmowaits` (NATS shows those as `KV__cosmo…`). The web UI's Streams page hides `_cosmo*` and
   `KV_*`. The `scheduled` and `dead` job streams keep plain names, as their subjects live in `jobs.*`
 - **Job subjects**: `jobs.<stream_name>.<underscored_class_name>` — e.g. `jobs.default.send_email_job`
 - **Dead letter**: `jobs.dead.<underscored_class_name>`

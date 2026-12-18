@@ -4,9 +4,23 @@ module Cosmo
 
     RESUME_DELAY: Integer
 
+    SIGNAL_FORMAT: Regexp
+
     def self.included: (Class base) -> void
 
     def self.resumptions: (Class klass) -> Integer
+
+    def self.signal: (::String jid, Symbol | ::String name, **untyped data) -> bool
+
+    def self.park: (::String jid, Hash[Symbol, untyped] record) -> void
+
+    def self.wake: (::String jid, Integer | ::String token, ::String reason) -> bool
+
+    def self.drop_timer: (::String jid, Hash[Symbol, untyped] wait) -> void
+
+    def self.waits: () -> API::Waits
+
+    def self.claimed?: (::String jid, Hash[Symbol, untyped] record, Integer revision, ::String reason) -> bool
 
     module Runner
       def perform: (*untyped args) -> untyped
@@ -18,9 +32,19 @@ module Cosmo
 
     def continuation: () -> Continuation
 
-    def step: (Symbol | ::String name, ?start: untyped) ?{ (Step step) -> void } -> void
+    def step: (Symbol | ::String name, ?start: untyped, ?at: (Time | Integer)?, ?in: Numeric?) ?{ (Step step) -> void } -> void
+
+    def await: (Symbol | ::String name, ?timeout: Numeric?) -> (Hash[Symbol, untyped] | Symbol)
+
+    def ctx: () -> Hash[Symbol, untyped]
+
+    def halt!: () -> void
+
+    def fan_out: (?description: ::String?) { () -> untyped } -> Batch
 
     private
+
+    def fan_out_id: () -> ::String
 
     def step_method: (Symbol | ::String name) -> ^(Step) -> untyped
   end

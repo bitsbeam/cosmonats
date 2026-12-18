@@ -1,4 +1,4 @@
-<% tabs = { busy: 'Busy', enqueued: 'Enqueued', scheduled: 'Scheduled', dead: 'Dead' }.slice(*@counts.keys) -%>
+<% tabs = { busy: 'Busy', enqueued: 'Enqueued', scheduled: 'Scheduled', waiting: 'Waiting', dead: 'Dead' }.slice(*@counts.keys) -%>
 <% tab_path = "/jobs/#{@tab}" -%>
 <section class="card" id="jobs-panel"
   <% if @polling -%>

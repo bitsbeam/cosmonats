@@ -21,7 +21,8 @@ RSpec.shared_context "Global helpers" do
     Cosmo::Batch.instance_variable_set(:@counter, nil)
     Cosmo::Batch.instance_variable_set(:@kv, nil)
     Cosmo::API::Batch.instance_variable_set(:@finished, nil)
-    %i[@server_middleware @client_middleware @error_handlers @services @scheduled @dead @batches @metrics].each { Cosmo::Config.instance.instance_variable_set(_1, nil) }
+    Cosmo::API::Waits.instance_variable_set(:@instance, nil)
+    %i[@server_middleware @client_middleware @error_handlers @services @scheduled @dead @batches @waits @metrics].each { Cosmo::Config.instance.instance_variable_set(_1, nil) }
   end
 
   def wait_until(timeout:)

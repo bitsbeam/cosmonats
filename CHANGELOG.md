@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Cosmo::Chain`, included alongside `Cosmo::Job`, lets a job's `perform` record chains, `chain [A, id], [B, id]` or `chain.link(A, id).link(B, id)`, whose links run one after another, each once every job of the link before it, fan-outs included, has finished
 - `Cosmo::Continuable`, included alongside `Cosmo::Job`, splits a job's `perform` into steps with cursors: while its worker stops or is quiet, the job stops at a checkpoint and resumes where it stopped, as the same job; failures add up over the whole job and `resumptions:` (default 100) caps how often it resumes
+- A `Cosmo::Continuable` step can wait without holding a worker thread: `step :name, in:` or `at:` waits for a time, `await :name, timeout:` waits for a signal sent with `Cosmo::Continuable.signal(jid, :name, **data)`, and `fan_out` inside a step waits for the jobs it enqueued; `ctx` keeps values between steps and `halt!` ends the job early
+- `config.waits` limits waiting jobs: an `await` without `timeout:` returns `:timeout` after `max_wait`, and a signal no job reads is deleted after `signal_ttl` (both 30 days by default)
+- The web UI's Jobs page has a Waiting tab listing waiting jobs, with what each waits for, and buttons to send the awaited signal, resume now or cancel
 - The ActiveJob adapter answers Rails' `stopping?`, so Rails 8.1 continuations stop and resume on Cosmo workers, and `Engine#stopping?` tells whether this process's worker is stopping
 - `Job#fan_out` enqueues jobs in a batch nested in the job's own batch, so that batch waits for them too
 - `Batch#hold` and `Batch#release` keep a batch open with no job in it, and `Batch.find` gets a batch by id

@@ -1,0 +1,41 @@
+module Cosmo
+  module API
+    class Waits
+      BUCKET: ::String
+
+      LIMIT: Integer
+
+      self.@instance: Waits?
+
+      @kv: KV
+
+      def self.instance: () -> Waits
+
+      def initialize: () -> void
+
+      def park: (::String jid, Hash[Symbol, untyped] record) -> void
+
+      def find: (::String jid) -> [Hash[Symbol, untyped], Integer]?
+
+      def claim: (::String jid, Hash[Symbol, untyped] record, Integer revision) -> bool
+
+      def remove: (::String jid) -> void
+
+      def count: () -> Integer
+
+      def page: (?page: Integer, ?limit: Integer) -> Array[Hash[Symbol, untyped]]
+
+      def resume: (::String jid) -> bool
+
+      def signal!: (::String jid) -> bool
+
+      def cancel: (::String jid) -> bool
+
+      def signal: (::String jid, ::String name, Hash[Symbol, untyped] data) -> void
+
+      def signal_data: (::String jid, ::String name) -> Hash[Symbol, untyped]?
+
+      def consume: (::String jid, Array[::String] names) -> void
+    end
+  end
+end

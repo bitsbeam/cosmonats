@@ -1,0 +1,53 @@
+<% if @jobs.empty? -%>
+  <div class="empty"><b>Nothing waiting</b>No job is waiting for a time, a signal or the jobs it fanned out.</div>
+<% else -%>
+  <div class="scroll"><div style="min-width:940px">
+    <div class="thead t-jobs actions waiting"><span>JID</span><span>Class</span><span>Args</span><span>Step</span><span>Waiting for</span><span class="r">Since</span><span></span></div>
+    <% @jobs.each do |job| -%>
+      <% wait = Hash(job[:wait]) -%>
+      <% stream = job.dig(:options, :stream) -%>
+      <% q = { jid: job[:jid], page: @page, limit: @limit } -%>
+      <div class="trow hover t-jobs actions waiting" id="waiting-<%= h(job[:jid]) %>">
+        <%= jid_cell(job.slice(:jid, :class, :args), stream: stream) %>
+        <span class="strong ellip"><%= h(job[:class]) %></span>
+        <%= render('jobs/_args', { args: job[:args] }) %>
+        <span class="mono ellip" style="font-size:12px"><%= h(wait[:step] || '—') %></span>
+        <div class="stack">
+          <% if wait[:signal] -%>
+            <span class="ellip">signal <b class="mono"><%= h(wait[:signal]) %></b></span>
+            <span class="small-mono"><%= wait[:until] ? "times out in #{h(time_until(wait[:until]))}" : 'no timeout' %></span>
+          <% elsif wait[:batch] -%>
+            <span class="ellip">jobs of batch <a class="mono" href="<%= h(url_for('/batches/info', { bid: wait[:batch] })) %>"><%= h(wait[:batch]) %></a></span>
+            <span class="small-mono">then the next step</span>
+          <% elsif wait[:until] -%>
+            <span class="ellip">a time, in <%= h(time_until(wait[:until])) %></span>
+            <span class="small-mono"><%= h(format_timestamp(wait[:until])) %></span>
+          <% else -%>
+            <span class="mute">—</span>
+          <% end -%>
+        </div>
+        <% if job[:parked_at] -%>
+          <span class="mono mute r" style="font-size:11.5px" title="<%= h(format_timestamp(job[:parked_at])) %>"><%= elapsed(job[:parked_at]) %></span>
+        <% else -%>
+          <span class="mono mute r">—</span>
+        <% end -%>
+        <div class="btns">
+          <% if wait[:signal] -%>
+            <button type="button" class="btn" title="Send the <%= h(wait[:signal]) %> signal, with no data"
+                    hx-patch="<%= url_for('/jobs/waiting/signal', q) %>"
+                    hx-target="#jobs-panel" hx-swap="outerHTML" hx-indicator="#global-spinner"
+                    hx-confirm="Send the <%= h(wait[:signal]) %> signal to job <%= h(job[:jid]) %>?">⚑</button>
+          <% end -%>
+          <button type="button" class="btn" title="Resume now, without waiting<%= ' (await waits again)' if wait[:signal] %>"
+                  hx-patch="<%= url_for('/jobs/waiting/resume', q) %>"
+                  hx-target="#jobs-panel" hx-swap="outerHTML" hx-indicator="#global-spinner"
+                  hx-confirm="Resume job <%= h(job[:jid]) %> now?">▶</button>
+          <button type="button" class="btn danger" title="Cancel, so it never runs again"
+                  hx-delete="<%= url_for('/jobs/waiting/cancel', q) %>"
+                  hx-target="#jobs-panel" hx-swap="outerHTML" hx-indicator="#global-spinner"
+                  hx-confirm="Cancel job <%= h(job[:jid]) %>? It never runs again, and its batch counts it as failed.">✕</button>
+        </div>
+      </div>
+    <% end -%>
+  </div></div>
+<% end -%>
