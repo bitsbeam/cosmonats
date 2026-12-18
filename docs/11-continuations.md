@@ -151,6 +151,33 @@ resumes, as the same job, with the same jid, in the same batch.
 
 Waiting doesn't count as a resumption.
 
+### Start with plain jobs
+
+Most of the time you don't need to wait in a step. A job that enqueues the next one does the same, and is simpler:
+
+```ruby
+class WelcomeJob
+  include Cosmo::Job
+
+  def perform(user_id)
+    UserMailer.welcome(user_id).deliver_later
+    TipsJob.perform_in(3.days, user_id)
+  end
+end
+```
+
+Use plain jobs, `perform_async` and `perform_in`, by default. Reach for waiting steps only when plain jobs get hard:
+
+- **Waiting for something outside, with a timeout.** With plain jobs you need a column for the state, a webhook that
+  enqueues the next job, a delayed job that handles the timeout, and a lock so the two don't both go ahead. `await`
+  does all of that, and keeps a signal that arrives early.
+- **Waiting for jobs you fanned out, and the jobs they enqueue.** A plain job can't tell when the last of them has
+  finished. `fan_out` in a step waits for all of them before the next step.
+- **Keeping a batch open.** A job enqueued with `perform_in` isn't part of its parent's batch, so the batch finishes
+  early. A waiting step is the same job, so the batch waits for it.
+- **A long flow with values to carry.** Many steps that pass values along read better as steps in one `perform` with
+  `ctx` than as a row of job classes that each enqueue the next.
+
 ### Waiting for a time
 
 Give a step `in:` (seconds, or an `ActiveSupport::Duration`) or `at:` (a `Time`). The job waits before it runs the
@@ -162,6 +189,9 @@ def perform(user_id)
   step(:tips, in: 3.days) { UserMailer.tips(user_id).deliver_later }
 end
 ```
+
+On its own, like here, this is the `WelcomeJob` above written as steps. It pays off as part of a flow that needs
+waiting for other reasons.
 
 The wait goes through the `scheduled` stream, so scheduling must be turned on. If the job is stopped later inside
 that step, it doesn't wait again when it resumes.
