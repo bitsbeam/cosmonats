@@ -19,7 +19,7 @@ cluster {
 ```yaml
 services:
   nats:
-    image: nats:latest
+    image: nats:alpine
     command: -js -c /etc/nats/nats-server.conf
     volumes:
       - ./nats.conf:/etc/nats/nats-server.conf
