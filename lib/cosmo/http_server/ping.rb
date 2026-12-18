@@ -5,7 +5,9 @@ module Cosmo
     # Rack middleware answering GET /ping with 200 and no checks, every other request goes down the stack.
     # Useful as a liveness probe: it only proves the process is up and serving HTTP.
     class Ping
+      # The path it answers.
       PATH = "/ping"
+      # The response headers.
       HEADERS = { "content-type" => "text/plain", "cache-control" => "no-store" }.freeze
 
       def initialize(app)

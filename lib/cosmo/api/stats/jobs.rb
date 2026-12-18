@@ -9,9 +9,13 @@ module Cosmo
       # server answers without reading an entry. Each entry expires ENTRY_TTL after its last heartbeat, so a finished
       # job or a dead worker's jobs drop out without a delete, and the counts never drift.
       class Jobs < Registry
+        # Seconds the bucket keeps an entry at most.
         TTL = 60
+        # The KV bucket of running jobs.
         BUCKET = "_cosmojobs"
+        # Seconds the longest-running list is cached.
         LONGEST_TTL = 5
+        # Seconds a job's entry lives after its worker's last heartbeat.
         ENTRY_TTL = 2 * Heartbeat::INTERVAL
 
         def initialize

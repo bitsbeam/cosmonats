@@ -2,6 +2,7 @@
 
 source "https://rubygems.org"
 
+gem "activejob", "~> 8.1"
 gem "byebug", "~> 11.0", platforms: %i[mri windows]
 gem "irb"
 gem "puma"

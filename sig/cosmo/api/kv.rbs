@@ -51,6 +51,12 @@ module Cosmo
 
       private
 
+      def pairs: (Array[untyped] messages) -> Array[[::String, ::String]]
+
+      def window: (::String? subject, from: ::Integer, width: ::Integer) -> Array[[::String, ::String, ::Integer]]
+
+      def triples: (Array[untyped] messages) -> Array[[::String, ::String, ::Integer]]
+
       def walk: (::String? subject, limit: ::Integer?, offset: ::Integer, meta_only: bool) -> Array[[::String, ::String]]
 
       def drained?: (untyped watcher, ::Integer seen) -> bool

@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `Cosmo::Chain` lets a job's `perform` record chains, `chain [A, id], [B, id]` or `chain.link(A, id).link(B, id)`, whose links run one after another, each once every job of the link before it, fan-outs included, has finished
+- `Cosmo::Chain`, included alongside `Cosmo::Job`, lets a job's `perform` record chains, `chain [A, id], [B, id]` or `chain.link(A, id).link(B, id)`, whose links run one after another, each once every job of the link before it, fan-outs included, has finished
+- `Cosmo::Continuable`, included alongside `Cosmo::Job`, splits a job's `perform` into steps with cursors: while its worker stops or is quiet, the job stops at a checkpoint and resumes where it stopped, as the same job; failures add up over the whole job and `resumptions:` (default 100) caps how often it resumes
+- The ActiveJob adapter answers Rails' `stopping?`, so Rails 8.1 continuations stop and resume on Cosmo workers, and `Engine#stopping?` tells whether this process's worker is stopping
 - `Job#fan_out` enqueues jobs in a batch nested in the job's own batch, so that batch waits for them too
 - `Batch#hold` and `Batch#release` keep a batch open with no job in it, and `Batch.find` gets a batch by id
 - The web UI gives each batch its own page: a breadcrumb up to the top batch, and its nested batches, paginated, or a chain's links with their state
@@ -127,7 +129,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.0] - 2026-10-08
 
-Upgrading needs a few manual NATS steps: see [docs/22-upgrading.md](docs/22-upgrading.md).
+Upgrading needs a few manual NATS steps: see [docs/23-upgrading.md](docs/23-upgrading.md).
 
 ### Added
 

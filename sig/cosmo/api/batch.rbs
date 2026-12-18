@@ -18,14 +18,6 @@ module Cosmo
 
         private
 
-      @snapshot: Hash[Symbol, untyped]?
-
-      def snapshot: () -> Hash[Symbol, untyped]?
-
-      def lasting: [T] (Symbol key) { () -> T } -> T
-
-      def links: (Array[::String] names) -> Array[Link]
-
         def store: (::String bid, Symbol key, untyped value) -> void
       end
 
@@ -40,8 +32,6 @@ module Cosmo
         attr_accessor state: Symbol
         attr_accessor batch: Batch?
       end
-
-      def self.all: (?limit: ::Integer?) -> Array[Batch]
 
       def self.page: (?before: ::Integer?, ?after: ::Integer?, ?limit: ::Integer, ?parent: ::String?) -> Page
 
@@ -98,6 +88,14 @@ module Cosmo
       def fired?: (Symbol event) -> bool
 
       private
+
+      @snapshot: Hash[Symbol, untyped]?
+
+      def snapshot: () -> Hash[Symbol, untyped]?
+
+      def lasting: [T] (Symbol key) { () -> T } -> T
+
+      def links: (Array[::String] names) -> Array[Link]
 
       def link_state: (Batch? batch, bool over) -> Symbol
 

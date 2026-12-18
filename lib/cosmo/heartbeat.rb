@@ -7,6 +7,7 @@ module Cosmo
   # Publishes this process's identity and live state to API::Stats::Processes, so the Web UI lists
   # every running worker, the idle ones included, and the jobs it is running to API::Stats::Jobs.
   class Heartbeat
+    # Seconds between heartbeats.
     INTERVAL = 10
 
     # @param engine [Engine]

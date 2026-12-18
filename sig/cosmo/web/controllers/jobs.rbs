@@ -22,6 +22,14 @@ module Cosmo
 
         def purge_enqueued: () -> Web::response
 
+        def purge_dead: () -> Web::response
+
+        def run_scheduled: () -> Web::response
+
+        def delete_scheduled: () -> Web::response
+
+        def purge_scheduled: () -> Web::response
+
         private
 
         def enqueued_cursor: (API::Stream stream, ::Integer total, ::Integer limit, ::Integer total_pages) -> [::Integer, ::Integer?]
@@ -44,7 +52,9 @@ module Cosmo
 
         def dead_locals: () -> ::Hash[::Symbol, untyped]
 
-        def stored_locals: (::String name) -> ::Hash[::Symbol, untyped]
+        def stored_locals: (::String name, ?order: ::Symbol) -> ::Hash[::Symbol, untyped]
+
+        def polling?: () -> bool
 
         def paginate: (::Integer total, ::Integer default_limit) -> [::Integer, ::Integer, ::Integer]
 

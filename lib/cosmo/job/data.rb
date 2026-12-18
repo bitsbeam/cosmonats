@@ -5,7 +5,9 @@ require "time"
 
 module Cosmo
   module Job
+    # A job's message: its payload, subject and headers, built from its class, arguments and options.
     class Data
+      # A job's options unless its class or the config sets them.
       DEFAULTS = { stream: :default, retry: 3, dead: true, limit: nil }.freeze
 
       # A jid ends up in the +Nats-Msg-Id+ header and in the subject of a delayed job, so it is one NATS subject token.
@@ -25,7 +27,8 @@ module Cosmo
 
       # @param class_name [String]
       # @param args [Array]
-      # @param options [Hash, nil] job options, +stream:+ is required, +jid:+ replaces the generated job id
+      # @param options [Hash, nil] job options, +stream:+ is required, +jid:+ replaces the generated job id, +msg_id:+
+      #   the dedup id
       # @raise [ArgumentError] when no stream is given, or +jid:+ is not 1-128 letters, digits, +-+ or +_+
       def initialize(class_name, args, options = nil)
         @class_name = class_name
@@ -45,6 +48,11 @@ module Cosmo
         @options[:batch_id]
       end
 
+      # @return [Hash, nil] a resumed {Continuable} job's progress, see {Continuable::Continuation#state}
+      def continuation
+        @options[:continuation]
+      end
+
       # @param target [Boolean] true returns the job's own stream even when it is delayed
       # @return [Symbol] the stream the job is published to: +scheduled+ for a delayed job unless +target+
       def stream(target: false)
@@ -61,10 +69,10 @@ module Cosmo
         @subject || subject_for(stream)
       end
 
-      # @return [Hash{String => String}] dedup id, plus for a delayed job the NATS schedule that fires it at its
-      #   time into the +scheduled+ stream, and where the scheduler dispatches it on from there
+      # @return [Hash{String => String}] dedup id (the +msg_id:+ option, else the jid), plus for a delayed job the NATS
+      #   schedule that fires it at its time into the +scheduled+ stream, and where the scheduler dispatches it on from there
       def headers
-        headers = { NATS::JetStream::Header::MSG_ID => jid }
+        headers = { NATS::JetStream::Header::MSG_ID => @options[:msg_id] || jid }
         return headers unless @at
 
         target = stream(target: true)
@@ -79,7 +87,9 @@ module Cosmo
       # @return [Hash{Symbol => Object}] the published payload
       def as_json
         json = { jid: jid, class: @class_name, args: @args, retry: retries, dead: dead }
-        batch_id ? json.merge(batch_id: batch_id) : json
+        json[:batch_id] = batch_id if batch_id
+        json[:continuation] = continuation if continuation
+        json
       end
 
       # @param _args [Array] ignored, accepted for +JSON.generate+ compatibility

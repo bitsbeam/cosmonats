@@ -4,6 +4,7 @@ require "json"
 
 module Cosmo
   module Stream
+    # The default stream serializer: JSON.
     module Serializer
       module_function
 

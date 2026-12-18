@@ -2,6 +2,7 @@
 
 module Cosmo
   module Utils
+    # Key conversion, deep merge and deep copy for hashes.
     module Hash
       module_function
 

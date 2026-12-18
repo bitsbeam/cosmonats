@@ -1,0 +1,27 @@
+module Cosmo
+  module Continuable : Job
+    RESUMPTIONS: Integer
+
+    RESUME_DELAY: Integer
+
+    def self.included: (Class base) -> void
+
+    def self.resumptions: (Class klass) -> Integer
+
+    module Runner
+      def perform: (*untyped args) -> untyped
+    end
+
+    @continuation: Continuation?
+
+    attr_writer continuation: Continuation
+
+    def continuation: () -> Continuation
+
+    def step: (Symbol | ::String name, ?start: untyped) ?{ (Step step) -> void } -> void
+
+    private
+
+    def step_method: (Symbol | ::String name) -> ^(Step) -> untyped
+  end
+end

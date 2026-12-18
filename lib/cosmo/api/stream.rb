@@ -4,7 +4,9 @@ require "cosmo/api/job"
 
 module Cosmo
   module API
+    # A NATS stream, with what the web UI does to it: page through its jobs, retry, delete, purge and pause.
     class Stream
+      # Jobs per page.
       LIMIT = 20
 
       include Enumerable

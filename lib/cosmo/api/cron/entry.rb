@@ -19,6 +19,7 @@ module Cosmo
       #   "0 9 * * 1-5"  →  "0 0 9 * * 1-5"   (at 09:00 on weekdays)
       #   "@daily"        →  "@daily"            (unchanged)
       class Entry
+        # Where cron templates live in the +scheduled+ stream.
         SUBJECT_PREFIX = "cosmo.cron"
         # Marks a schedule written by +cosmo --setup+ from +setup.cron+, the only kind {Cron#sync!} may remove.
         FILE_HEADER = "X-File"

@@ -5,6 +5,7 @@ require "cosmo/web/controllers/application"
 module Cosmo
   class Web
     module Controllers
+      # The Batches tab and each batch's own page.
       class Batches < Application
         # A batch id as it can sit in a KV key, so no wildcard can widen the filter its children are read with.
         BID_FORMAT = %r{\A[-\w=/]+(\.[-\w=/]+)*\z}

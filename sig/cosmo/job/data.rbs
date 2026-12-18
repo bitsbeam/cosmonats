@@ -19,13 +19,15 @@ module Cosmo
 
       def batch_id: () -> ::String?
 
+      def continuation: () -> Hash[Symbol, untyped]?
+
       def stream: (?target: bool) -> Symbol
 
       def subject: () -> ::String
 
       def headers: () -> Hash[::String, untyped]
 
-      def as_json: () -> { jid: ::String, class: ::String, args: Array[untyped], retry: Integer, dead: bool, ?batch_id: ::String }
+      def as_json: () -> { jid: ::String, class: ::String, args: Array[untyped], retry: Integer, dead: bool, ?batch_id: ::String, ?continuation: Hash[Symbol, untyped] }
 
       def to_json: (*untyped _args) -> ::String?
 

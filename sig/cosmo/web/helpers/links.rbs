@@ -1,7 +1,7 @@
 module Cosmo
   class Web
     module Helpers
-      module Links
+      module Links : Application
         def jid_cell: (::Hash[::Symbol, untyped] data, ?stream: (::String | ::Symbol)?) -> ::String
 
         def bid_url: (::Hash[::Symbol, untyped] data) -> ::String?
@@ -11,11 +11,6 @@ module Cosmo
         private
 
         def resolve_link: (untyped link, ::Hash[::Symbol, untyped] data, ::Array[::String] keys, untyped id) -> ::String?
-
-        # provided by Helpers::Application
-        def h: (untyped value) -> ::String
-
-        def u: (untyped value) -> ::String
       end
     end
   end

@@ -18,6 +18,7 @@ module Cosmo
     # that runs it. That confines message scheduling - and the +discard: old+ NATS demands
     # wherever scheduling is enabled - to a single stream.
     class Cron
+      # The stream that holds every cron template.
       STREAM = ::Cosmo::Job::StreamFilter::SCHEDULED.to_s
 
       # @return [Cron]

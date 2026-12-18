@@ -5,7 +5,9 @@ module Cosmo
     # Rack middleware answering GET /health, every other request goes down the stack.
     # Responds 200 when the engine is running and NATS is connected, 503 otherwise.
     class Health
+      # The path it answers.
       PATH = "/health"
+      # The response headers.
       HEADERS = { "content-type" => "application/json", "cache-control" => "no-store" }.freeze
 
       def initialize(app, check: nil)

@@ -2,8 +2,11 @@
 
 module Cosmo
   module API
+    # A NATS key-value bucket, with the reads the web UI needs: pages of keys and direct gets.
     class KV
+      # Keys per page.
       LIMIT = 25
+      # How many pages' worth of messages a direct read fetches at a time, to skip deleted keys.
       WINDOW = 4
 
       attr_reader :kv

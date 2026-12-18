@@ -4,9 +4,13 @@ module Cosmo
   # The streams Cosmo itself depends on. They are built from the settings in Cosmo.configure, never from cosmo.yml,
   # and `cosmo --setup` creates them next to the user's streams.
   module Services
+    # The stream of delayed jobs and crons.
     SCHEDULED = Job::StreamFilter::SCHEDULED.to_s
+    # The stream of jobs that were given up on.
     DEAD = "dead"
+    # Marks a stream as a job stream.
     METADATA = { "_cosmo.type" => "jobs" }.freeze
+    # The NATS error code for a stream whose retention policy can't be changed.
     RETENTION_CHANGE = 10_052
 
     module_function

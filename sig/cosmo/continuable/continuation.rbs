@@ -1,0 +1,35 @@
+module Cosmo
+  module Continuable
+    class Continuation
+      @completed: Array[::String]
+      @current: Step?
+      @stopping: ^() -> bool
+      @encountered: Array[::String]
+      @running: bool
+      @advanced: bool
+      @interrupted: bool
+
+      attr_reader failures: Integer
+
+      attr_reader resumptions: Integer
+
+      def initialize: (?Hash[Symbol, untyped]? state, ?stopping: ^() -> bool) -> void
+
+      def step: (Symbol | ::String name, start: untyped) { (Step step) -> void } -> void
+
+      def checkpoint!: () -> void
+
+      def advanced?: () -> bool
+
+      def interrupted?: () -> bool
+
+      def state: (?failures: Integer, ?resumptions: Integer) -> Hash[Symbol, untyped]
+
+      private
+
+      def validate!: (::String name) -> void
+
+      def run: (::String name, untyped start) { (Step step) -> void } -> void
+    end
+  end
+end

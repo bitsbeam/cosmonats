@@ -8,6 +8,7 @@ module Cosmo
   # has finished, including what they fan out with {Job#fan_out}.
   #
   #   class MonthlyReportJob
+  #     include Cosmo::Job
   #     include Cosmo::Chain
   #
   #     def perform(month)
@@ -49,8 +50,10 @@ module Cosmo
 
     # @param base [Class] the job class
     # @return [void]
+    # @raise [ArgumentError] when the class is a {Continuable} job
     def self.included(base)
-      base.include(Job)
+      raise ArgumentError, "#{base} can't include both Cosmo::Chain and Cosmo::Continuable" if base < Continuable
+
       base.prepend(Starter)
     end
 

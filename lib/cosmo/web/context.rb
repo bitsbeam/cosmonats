@@ -7,6 +7,7 @@ require "cosmo/web/helpers/markup"
 
 module Cosmo
   class Web
+    # What a view template can use: its locals, the view helpers and +content_for+.
     class Context
       include Helpers::Application
       include Helpers::Batches

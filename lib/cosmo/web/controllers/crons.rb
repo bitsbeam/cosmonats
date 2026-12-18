@@ -5,7 +5,9 @@ require "cosmo/web/controllers/application"
 module Cosmo
   class Web
     module Controllers
+      # The Crons tab: the schedules deployed in NATS, run now or delete.
       class Crons < Application
+        # The filters: crons from the config file, or added at runtime.
         KINDS = { "file" => true, "runtime" => false }.freeze
 
         # Renders the crons page, or 404 while scheduling is disabled.

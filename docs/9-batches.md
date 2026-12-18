@@ -152,4 +152,4 @@ To run groups of jobs one after another, where each group waits for everything t
   default. Set it in `Cosmo.configure`.
 - The web UI's **Batches** page lists open and finished batches live, with their pending, succeeded and failed counts.
 - Only `Cosmo::Job` jobs can join a batch. Jobs sent through the ActiveJob adapter can't yet (see
-  [Active Job](16-active-job.md)).
+  [Active Job](17-active-job.md)).

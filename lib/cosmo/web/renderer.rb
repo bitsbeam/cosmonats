@@ -2,8 +2,11 @@
 
 module Cosmo
   class Web
+    # Renders templates and builds Rack responses.
     module Renderer
+      # Where the CSS, JavaScript and fonts are.
       ASSETS_ROOT = File.expand_path("assets", __dir__).freeze
+      # Where the view templates are.
       VIEWS_ROOT  = File.expand_path("views",  __dir__).freeze
 
       @templates = {}

@@ -53,6 +53,7 @@ RSpec.describe Cosmo::Chain do
 
     it "starts each link only after everything the previous one fanned out has finished" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 0
@@ -73,6 +74,7 @@ RSpec.describe Cosmo::Chain do
 
     it "runs the jobs of a link side by side and the next link once all of them are done" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 0
@@ -88,6 +90,7 @@ RSpec.describe Cosmo::Chain do
 
     it "starts every chain the job recorded, each with its own arguments, in a run under the job's batch" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 0
@@ -110,6 +113,7 @@ RSpec.describe Cosmo::Chain do
 
     it "stops after a link whose job is dead-lettered, and completes the run with the links that ran" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 0
@@ -130,6 +134,7 @@ RSpec.describe Cosmo::Chain do
 
     it "fires the run's success callback once every link succeeded" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 0
@@ -146,6 +151,7 @@ RSpec.describe Cosmo::Chain do
 
     it "keeps the batch of the job that recorded it open until the chain is done" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 0
@@ -167,6 +173,7 @@ RSpec.describe Cosmo::Chain do
 
     it "starts nothing when perform raises, and the chains its retry records once" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         options stream: :default, retry: 1, retry_in: ->(*) { 0.1 }
@@ -186,6 +193,7 @@ RSpec.describe Cosmo::Chain do
 
     it "raises when run inline, as chains need workers" do
       stub_const("ReportJob", Class.new do
+        include Cosmo::Job
         include Cosmo::Chain
 
         def perform(id) = chain [StepJob, id]

@@ -7,7 +7,9 @@ module Cosmo
     # Every batch's total, pending, and failed counters, in the +_cosmobatches+ stream. They are purged once the batch
     # finishes, and expire +config.batches.expiry+ after their last update otherwise, along with the batch's KV state.
     class Counters < API::Counter
+      # The stream of batch counters.
       STREAM_NAME = "_cosmobatches"
+      # The stream's description in NATS.
       DESCRIPTION = "Cosmo batch progress"
 
       # @return [Hash]

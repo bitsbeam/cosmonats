@@ -8,6 +8,6 @@ Cosmo.configure do |config|
   config.error_handlers << Cosmo::Middleware::Sentry::ERROR_HANDLER
 end
 ```
-The [middleware](14-middleware.md) wraps every job execution in a Sentry transaction (`queue.cosmonats`), and the
-[error handler](13-error-handling.md#error-handlers) captures every error Cosmo rescues — failed jobs, stream batches, fetches, the
+The [middleware](15-middleware.md) wraps every job execution in a Sentry transaction (`queue.cosmonats`), and the
+[error handler](14-error-handling.md#error-handlers) captures every error Cosmo rescues — failed jobs, stream batches, fetches, the
 scheduler — with its context under `cosmonats`. No other setup beyond having `sentry-ruby` initialized.

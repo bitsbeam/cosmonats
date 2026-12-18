@@ -90,6 +90,12 @@ RSpec.describe Cosmo::Job::Data do
                                  "X-Stream" => "default", "X-Subject" => "jobs.default.my_job")
     end
 
+    it "carries the msg_id option as the dedup id" do
+      data = described_class.new("MyJob", "args", stream: "default", jid: "abc", msg_id: "abc-42")
+
+      expect(data.headers).to eq("Nats-Msg-Id" => "abc-42")
+    end
+
     it "dispatches a delayed job to the subject option" do
       data = described_class.new("MyJob", "args", stream: "default", at: 1_700_000_000, subject: "custom.subject")
 
@@ -116,6 +122,13 @@ RSpec.describe Cosmo::Job::Data do
       allow(data).to receive(:jid).and_return("jid")
 
       expect(data.as_json).to include(batch_id: "bid123")
+    end
+
+    it "carries a resumed job's continuation when given" do
+      continuation = { completed: ["download"], current: ["import", 7], failures: 0, resumptions: 1 }
+      data = described_class.new("MyJob", "args", stream: "default", continuation:)
+
+      expect(data.as_json).to include(continuation:)
     end
   end
 

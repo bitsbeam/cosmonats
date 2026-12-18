@@ -8,8 +8,11 @@ module Cosmo
       # so a job costs no NATS round trip; a crashed worker loses at most one heartbeat's worth. A counter keeps only
       # its last update, so a day's counters all sit at or after that day's start: reads begin there.
       class Metrics < Counter
+        # The stream of metrics counters.
         STREAM_NAME = "_cosmometrics"
+        # The stream's description in NATS.
         DESCRIPTION = "Cosmo metrics"
+        # Seconds in a day.
         DAY = 86_400
         # Seconds a worker's clock, which names the day, may run ahead of the NATS server's, which stamps the message.
         CLOCK_SKEW = 60

@@ -18,9 +18,11 @@ require "cosmo/web/controllers/batches"
 require "cosmo/web/controllers/metrics"
 
 module Cosmo
+  # The monitoring web UI, a Rack app. It has no authentication: wrap it with your own.
   class Web
     include Renderer
 
+    # Fonts never change, so browsers keep them for a year.
     FONT_HEADERS = { "cache-control" => "public, max-age=31536000, immutable" }.freeze
 
     # Serves a request with a fresh instance, so the class itself is a Rack app.

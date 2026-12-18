@@ -2,10 +2,13 @@
 
 module Cosmo
   class Web
+    # The web UI's pages, one controller per tab.
     module Controllers
+      # What every controller shares: request params, pagination and rendering.
       class Application
         include Renderer
 
+        # The most rows a page shows.
         MAX_LIMIT = 100
 
         # @param request [Rack::Request]

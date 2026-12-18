@@ -2,6 +2,7 @@
 
 module Cosmo
   module Utils
+    # Turning class names into subject tokens, and back into classes.
     module String
       module_function
 

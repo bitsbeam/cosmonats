@@ -4,7 +4,9 @@ module Cosmo
   module API
     # Read-model over Cosmo::Batch's KV/counter state, for the status API and Web UI.
     class Batch
+      # Batches per page.
       LIMIT = 25
+      # The KV keys of top-level batches.
       META = "*.meta"
 
       # A slice of batches, newest first, with the cursors that lead to its neighbours (nil when there is none).

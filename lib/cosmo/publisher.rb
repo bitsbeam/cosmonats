@@ -3,6 +3,7 @@
 require "forwardable"
 
 module Cosmo
+  # Publishes stream messages, serialized by the stream's serializer.
   class Publisher
     class << self
       extend Forwardable

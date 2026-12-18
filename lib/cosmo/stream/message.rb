@@ -4,6 +4,7 @@ require "forwardable"
 
 module Cosmo
   module Stream
+    # A message a stream class receives, with its payload already deserialized.
     class Message
       extend Forwardable
 

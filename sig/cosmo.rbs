@@ -44,6 +44,13 @@ module Cosmo
     def initialize: () -> void
   end
 
+  class InvalidStepError < Error
+  end
+
+  class ResumeLimitError < Error
+    def initialize: (::Integer limit) -> void
+  end
+
   class JobTimeoutError < Error
     def initialize: (::Integer seconds) -> void
   end

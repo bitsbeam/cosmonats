@@ -1,5 +1,5 @@
 module Cosmo
-  module Chain
+  module Chain : Job
     LINK_FORMAT: Regexp
 
     LINK_LIMIT: Integer
@@ -29,10 +29,5 @@ module Cosmo
     def start_chains: (Array[untyped] args) -> void
 
     def batch_of_chains: () -> ::String
-
-    # provided by Job
-    def jid: () -> ::String?
-
-    def fan_out: (?description: ::String?) { () -> untyped } -> Batch
   end
 end

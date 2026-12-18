@@ -15,8 +15,11 @@ module Cosmo
       #   Describer.call("*/5 * * * *")  # => "At every 5th minute"
       #   Describer.call("@every 90s")   # => "Every 90 seconds"
       class Describer
+        # Month names, January first.
         MONTHS = %w[January February March April May June July August September October November December].freeze
+        # Weekday names, Sunday first, as cron numbers them.
         WEEKDAYS = %w[Sunday Monday Tuesday Wednesday Thursday Friday Saturday].freeze
+        # Descriptions of the cron shortcuts, such as +@daily+.
         MACROS = {
           "@yearly" => "0 0 0 1 1 *",
           "@annually" => "0 0 0 1 1 *",
@@ -26,14 +29,21 @@ module Cosmo
           "@midnight" => "0 0 0 * * *",
           "@hourly" => "0 0 * * * *"
         }.freeze
+        # The units of an +@every+ duration.
         DURATION_UNITS = { "h" => "hour", "m" => "minute", "s" => "second", "ms" => "millisecond" }.freeze
+        # An +@every+ duration, such as +1h30m+.
         DURATION = /\A(?:\d+(?:ms|h|m|s))+\z/
+        # One part of a cron field: a value, a range or a wildcard, with an optional step.
         TERM = %r{\A(?<from>\*|\?|\w+)(?:-(?<to>\w+))?(?:/(?<step>\d+))?\z}
+        # Suffixes for 1st, 2nd and 3rd; every other number takes +th+.
         ORDINAL_SUFFIXES = { 1 => "st", 2 => "nd", 3 => "rd" }.freeze
 
+        # One part of a cron field, such as +1-5+ or +*/15+.
         Term = Data.define(:from, :to, :step, :wild)
+        # A cron field: its unit, allowed range and names.
         Spec = Data.define(:unit, :range, :labels, :names)
 
+        # The fields of a cron expression, seconds first.
         SPECS = [
           Spec.new("second", 0..59, nil, {}),
           Spec.new("minute", 0..59, nil, {}),

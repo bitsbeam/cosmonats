@@ -4,6 +4,7 @@ require "socket"
 require "nats/client"
 
 module Cosmo
+  # The NATS connection Cosmo shares: plain NATS through +nc+, JetStream through +js+.
   class Client
     # Seconds to wait for a JetStream API reply. Override with COSMO_JS_TIMEOUT.
     JS_TIMEOUT = 5
@@ -12,6 +13,7 @@ module Cosmo
     # Reconnect attempts before the connection closes for good; -1 never gives up, so a process outlives a NATS
     # outage. nats-pure lets NATS_MAX_RECONNECT_ATTEMPTS override it.
     MAX_RECONNECT_ATTEMPTS = -1
+    # Messages per request in a batched direct get.
     DIRECT_BATCH = 1000
 
     # @return [Client]

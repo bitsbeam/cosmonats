@@ -5,6 +5,7 @@ require "cosmo/api/cron/entry"
 
 module Cosmo
   module Job
+    # Pulls jobs from their streams, runs them, and retries, dead-letters or resumes them.
     class Processor < ::Cosmo::Processor
       # Headers the scheduler consumes rather than forwards. The +X-+ ones address the dispatch
       # itself or, like +X-File+, only mark the cron template, and NATS sets
@@ -12,8 +13,11 @@ module Cosmo
       DISPATCH_HEADERS = ["X-Stream", "X-Subject", "X-Execute-At", NATS::JetStream::Header::EXPECTED_STREAM,
                           NATS::JetStream::Header::SCHEDULER, NATS::JetStream::Header::SCHEDULE_NEXT,
                           API::Cron::Entry::FILE_HEADER].freeze
+      # The most bytes of a job's arguments the web UI's running list shows.
       ARGS_LIMIT = 256
+      # How many times a finished job tries to tell its batch.
       NOTIFY_ATTEMPTS = 5
+      # Seconds before the first retry of telling the batch, doubled after each try.
       NOTIFY_DELAY = 1
 
       # @param options [Hash] the CLI options
@@ -154,6 +158,10 @@ module Cosmo
           Config.server_middleware.invoke(instance, data, message) do
             perform_job(instance, data: data, message: message)
           end
+          if interrupted?(instance)
+            Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "resume[stopping]" }
+            return resume(worker_class, message, data, instance.continuation)
+          end
 
           message.ack
           notify_batch(data, success: true)
@@ -169,9 +177,14 @@ module Cosmo
           handle_failure(worker_class, message, data, e)
         rescue StandardError => e
           Logger.debug e
-          Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "fail[error]" }
+          resumes = advanced?(instance)
+          Logger.with(elapsed: sw.elapsed_seconds) { Logger.info resumes ? "resume[error]" : "fail[error]" }
           Cosmo.handle_error(e, error_context(message, data))
-          handle_failure(worker_class, message, data, e)
+          if resumes
+            resume(worker_class, message, data, instance.continuation, delay: Continuable::RESUME_DELAY)
+          else
+            handle_failure(worker_class, message, data, e)
+          end
         rescue Exception => e # rubocop:disable Lint/RescueException
           Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "fail[exception]" }
           settle_exception(worker_class, message, data, e)
@@ -195,26 +208,72 @@ module Cosmo
         worker_class.new.tap do |worker|
           worker.jid = data[:jid]
           worker.enqueued_at = enqueued_at(message)
-          worker.attempt = message.metadata.num_delivered
+          worker.attempt = attempt(message, data)
           worker.scheduled_by = scheduled_by(message)
           worker.batch_id = data[:batch_id]
+          worker.continuation = Continuable::Continuation.new(data[:continuation], stopping: -> { stopping? }) if worker.is_a?(Continuable)
         end
       end
 
+      # The job's attempt: its deliveries, plus the failed runs of a resumed {Continuable} job before this message.
+      def attempt(message, data)
+        data.dig(:continuation, :failures).to_i + message.metadata.num_delivered
+      end
+
+      def stopping?
+        !running? || quiet?
+      end
+
+      def interrupted?(instance)
+        instance.is_a?(Continuable) && instance.continuation.interrupted?
+      end
+
+      def advanced?(instance)
+        instance.is_a?(Continuable) && instance.continuation.advanced?
+      end
+
+      # Publishes a {Continuable} job again with its progress, as the same job: same jid, stream, subject (so lane) and
+      # batch, which it doesn't join again, and acks its message. The dedup id is the jid and the message's sequence, so
+      # a redelivered message can't resume twice. After an error it waits +delay+ seconds, unless
+      # scheduling is off. Past its class's resumptions it is given up on instead.
+      def resume(worker_class, message, data, continuation, delay: nil)
+        state = continuation.state(failures: attempt(message, data) - 1, resumptions: continuation.resumptions + 1)
+        data = data.merge(continuation: state)
+        limit = Continuable.resumptions(worker_class)
+        return give_up(message, data, ResumeLimitError.new(limit)) if state[:resumptions] > limit
+
+        options = { jid: data[:jid], msg_id: "#{data[:jid]}-#{message.metadata.sequence.stream}", stream: message.metadata.stream,
+                    subject: message.subject, retry: data[:retry], dead: data[:dead], batch_id: data[:batch_id], continuation: state }
+        options[:in] = delay if delay && Config.scheduled.enabled
+        job = Data.new(data[:class], data[:args], options)
+        Enqueuer.publish(job, job.as_json)
+        message.ack
+      rescue NATS::JetStream::Error::MsgAlreadyAckd
+        Logger.info "released[shutdown]"
+      rescue StandardError => e
+        Logger.error e
+        Cosmo.handle_error(e, error_context(message, data))
+        handle_failure(worker_class, message, data, e)
+      end
+
       def handle_failure(worker_class, message, data, exception) # rubocop:disable Naming/PredicateMethod
-        current_attempt = message.metadata.num_delivered
+        current_attempt = attempt(message, data)
         desired_retries = data[:retry].to_i + 1
         capped_at = deliver_cap(message.metadata.stream, desired_retries)
 
-        if current_attempt < (capped_at || desired_retries)
+        if current_attempt < desired_retries && (capped_at.nil? || message.metadata.num_delivered < capped_at)
           nak_message(worker_class, message, data, current_attempt, exception)
           return false
         end
 
         warn_capped(message, data, capped_at) if capped_at
+        give_up(message, data, exception)
+        true
+      end
+
+      def give_up(message, data, exception)
         data[:dead] ? move_message(message, data, exception) : drop_message(message, data)
         notify_batch(data, success: false)
-        true
       end
 
       # A job still running when the shutdown timed out counts as a failed attempt: it's retried after the
@@ -314,7 +373,7 @@ module Cosmo
 
       def error_context(message, data, source: :job)
         meta = message.metadata
-        { source:, stream: meta.stream, subject: message.subject, attempt: meta.num_delivered }.merge(Hash(data))
+        { source:, stream: meta.stream, subject: message.subject, attempt: attempt(message, Hash(data)) }.merge(Hash(data))
       end
 
       def move_message(message, data = nil, exception = nil)
@@ -323,9 +382,16 @@ module Cosmo
         klass = data ? Utils::String.underscore(data[:class]) : "default"
         headers = { "X-Stream" => message.metadata.stream, "X-Subject" => message.subject }
         headers.merge!(Failure.headers(exception)) if exception
-        Client.instance.publish("jobs.dead.#{klass}", message.data, header: headers)
+        Client.instance.publish("jobs.dead.#{klass}", dead_payload(message, data), header: headers)
         message.ack
         Logger.debug "job moved #{data&.dig(:jid)} to DLQ"
+      end
+
+      # A {Continuable} job keeps its progress in the dead stream, but not its counts, so retrying it starts afresh.
+      def dead_payload(message, data)
+        return message.data unless data&.dig(:continuation)
+
+        Utils::Json.dump(data.merge(continuation: data[:continuation].except(:failures, :resumptions)))
       end
 
       def scheduler?

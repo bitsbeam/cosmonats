@@ -8,7 +8,9 @@ module Cosmo
     # The scheduled stream is a service stream. Naming it selects nothing, it runs unless the worker
     # was started with +--no-scheduler+.
     class StreamFilter
+      # The stream of delayed jobs and crons.
       SCHEDULED = :scheduled
+      # The environment variable that limits a worker to some job streams.
       ENV_NAME = "COSMO_JOBS_STREAMS"
 
       # @param names [Array<String>, nil] stream names from the command line

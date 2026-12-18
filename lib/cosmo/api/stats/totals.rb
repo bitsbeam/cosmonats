@@ -5,7 +5,9 @@ module Cosmo
     module Stats
       # Processed and failed job totals across all workers, in the +_cosmototals+ counters. They never expire.
       class Totals < Counter
+        # The stream of processed and failed totals.
         STREAM_NAME = "_cosmototals"
+        # The stream's description in NATS.
         DESCRIPTION = "Cosmo statistics"
 
         # @return [Totals]

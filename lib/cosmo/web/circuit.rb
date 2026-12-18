@@ -7,8 +7,11 @@ module Cosmo
     # NATS timeout or connection error that the server doesn't answer a round trip after. The first request after
     # that tries NATS again.
     class Circuit
+      # Seconds the circuit stays open after a failure.
       OPEN_FOR = 10
+      # Seconds to wait for NATS to answer a round trip.
       PING_TIMEOUT = 1
+      # The errors that can open the circuit.
       ERRORS = [NATS::IO::Timeout, NATS::IO::ConnectError, NATS::IO::ConnectionClosedError,
                 NATS::IO::StaleConnectionError].freeze
 

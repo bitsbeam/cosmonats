@@ -4,6 +4,7 @@ require "json"
 
 module Cosmo
   module Utils
+    # JSON parsing and dumping that return a default instead of raising.
     module Json
       module_function
 
