@@ -369,7 +369,7 @@ module Cosmo
 
       def error_context(message, data, source: :job)
         meta = message.metadata
-        { source:, stream: meta.stream, subject: message.subject, attempt: meta.num_delivered }.merge(Hash(data))
+        { source:, stream: meta.stream, subject: message.subject, attempt: attempt(message, Hash(data)) }.merge(Hash(data))
       end
 
       def move_message(message, data = nil, exception = nil)

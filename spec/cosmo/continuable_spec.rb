@@ -146,6 +146,32 @@ RSpec.describe Cosmo::Continuable do
         expect(runs.value).to eq(3)
       end
 
+      it "reports the job's attempt to the error handlers, counting the failures before a resumption" do
+        runs = Concurrent::AtomicFixnum.new
+        stub_const("FailingImportJob", Class.new do
+          include Cosmo::Job
+          include Cosmo::Continuable
+
+          options stream: :default, retry: 1, retry_in: ->(*) { 1 }
+
+          define_method(:perform) do
+            run = runs.increment
+            raise "boom #{run}" unless run == 2
+
+            step :import, start: 0 do |step|
+              step.advance!
+              raise "boom 2"
+            end
+          end
+        end)
+        Cosmo.configure { |config| config.error_handlers << ->(error, context) { Results.instance << [error.message, context[:attempt]] } }
+
+        FailingImportJob.perform_async
+        wait_until(timeout: 10) { stream_size("dead") == 1 }
+
+        expect(results).to eq([["boom 1", 1], ["boom 2", 2], ["boom 3", 2]])
+      end
+
       it "gives up on a job resumed more often than its resumptions allow, keeping its progress but not its counts" do
         stub_const("BrokenImportJob", Class.new do
           include Cosmo::Job
