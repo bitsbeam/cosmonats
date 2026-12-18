@@ -8,6 +8,8 @@ module Cosmo
     module Json
       module_function
 
+      # Parses +value+ as JSON, returning +default+ instead of raising when it is malformed or not a string.
+      #
       # @param value [String]
       # @param default [Object] returned when +value+ is not valid JSON
       # @param symbolize_names [Boolean]
@@ -19,6 +21,8 @@ module Cosmo
         default
       end
 
+      # Dumps +value+ as JSON, returning +default+ instead of raising when it can't be generated.
+      #
       # @param value [Object]
       # @param default [Object] returned when +value+ cannot be generated
       # @return [String, Object]

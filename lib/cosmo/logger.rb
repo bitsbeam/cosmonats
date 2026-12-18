@@ -35,6 +35,8 @@ module Cosmo
         nil
       end
 
+      # The current thread's log context, created empty on first use.
+      #
       # @return [Hash] the current thread's log context
       def self.current
         Thread.current[KEY] ||= {}
@@ -44,11 +46,15 @@ module Cosmo
 
     # Turns a log entry into one line with its time, level and context.
     class BaseFormatter < ::Logger::Formatter
+      # A short id for the current thread, printed on every log line so a thread's lines can be told apart.
+      #
       # @return [String] the current thread's id, in base 36
       def tid
         (Thread.current.object_id ^ pid).to_s(36)
       end
 
+      # The process id printed on every log line.
+      #
       # @return [Integer]
       def pid
         ::Process.pid
@@ -57,6 +63,8 @@ module Cosmo
 
     # The default log format: time, level, context tags and the message.
     class SimpleFormatter < BaseFormatter
+      # Formats one log line: UTC time, level, pid, thread id, the context tags and the message.
+      #
       # @param severity [String]
       # @param time [Time]
       # @param _ [String, nil] the progname, unused
@@ -80,6 +88,8 @@ module Cosmo
         add(TRACE, nil, progname, &)
       end
 
+      # Names TRACE entries +TRACE+, leaving the stdlib names for the other levels.
+      #
       # @param severity [Integer]
       # @return [String]
       def format_severity(severity)
@@ -114,6 +124,8 @@ module Cosmo
       Context.without(...)
     end
 
+    # The shared logger, built on first use with {SimpleFormatter} and the +COSMO_LOG_LEVEL+ level, info by default.
+    #
     # @return [::Logger] the logger Cosmo writes to, stdout by default
     def self.instance
       @instance ||= Instance.new($stdout).tap do |logger|
@@ -122,12 +134,16 @@ module Cosmo
       end
     end
 
+    # Turns a level name or number into a severity, accepting +trace+, which stdlib's coerce doesn't know.
+    #
     # @param level [Symbol, String, Integer]
     # @return [Integer] the severity, {TRACE} included
     def self.coerce_level(level)
       level.to_s.downcase == "trace" ? TRACE : ::Logger::Severity.coerce(level)
     end
 
+    # Replaces the logger Cosmo writes to.
+    #
     # @param logger [::Logger] any stdlib-compatible logger. Its formatter is left alone, so context such as
     #   +jid+ and +elapsed+ is only printed when it uses {SimpleFormatter}.
     # @return [void]

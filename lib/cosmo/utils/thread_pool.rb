@@ -14,6 +14,8 @@ module Cosmo
 
       delegate %i[shutdown wait_for_termination] => :@pool
 
+      # Starts a pool of +concurrency+ threads, with as many free slots for {#post} to take.
+      #
       # @param concurrency [Integer] number of threads
       def initialize(concurrency)
         @mutex = Thread::Mutex.new
