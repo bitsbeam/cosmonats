@@ -6,6 +6,9 @@ module Cosmo
     # succeeds, a failure otherwise, and the wait from enqueue to the job's first delivery. ActiveJob jobs count under
     # their own class.
     class Metrics
+      # Runs the job and records its run time, or a failure when it raises, plus on the first attempt its wait since
+      # enqueue. Passes straight through while metrics are disabled.
+      #
       # @param job [Cosmo::Job, nil] nil when this worker can't load the job's class
       # @param data [Hash]
       # @param _message [NATS::Msg]

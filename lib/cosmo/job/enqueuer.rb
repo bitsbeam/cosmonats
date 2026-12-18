@@ -63,6 +63,9 @@ module Cosmo
         results
       end
 
+      # Runs a chunk's jobs through the client middleware, publishes the ones it let through in one pipelined call,
+      # and gives back the batch slots of jobs that failed or were repeats.
+      #
       # @param class_name [String]
       # @param chunk [Array<Array>] each job's arguments
       # @param options [Hash]
@@ -83,6 +86,8 @@ module Cosmo
         collect(jobs, results)
       end
 
+      # Turns the +jids:+ option into one jid per job, calling it on each argument list when it is callable.
+      #
       # @param list [Array<Array>]
       # @param jids [Array<String>, #call, nil]
       # @return [Array<String>, nil] one jid per job, nil when none are given
@@ -97,6 +102,9 @@ module Cosmo
         jids
       end
 
+      # Runs one job of a bulk enqueue through the client middleware without publishing it, so the whole chunk
+      # can be published together.
+      #
       # @param class_name [String]
       # @param data [Data]
       # @return [Array(Data, Hash), nil] the job and the payload to publish, or nil when a client middleware stopped it
@@ -109,6 +117,8 @@ module Cosmo
         job
       end
 
+      # Publishes the jobs in one pipelined call, each pinned to its stream with an expected-stream header.
+      #
       # @param jobs [Array<Array(Data, Hash)>]
       # @param batch [Batch, nil] whose slots for every job are released when the publish raises
       # @return [Array<NATS::JetStream::PubAck, StandardError>]
@@ -123,6 +133,9 @@ module Cosmo
         raise
       end
 
+      # Matches each job of a chunk with its publish result, giving the jids of the published jobs and the errors of
+      # the refused ones by index, a missing stream as {StreamNotFoundError}.
+      #
       # @param jobs [Array<Array(Data, Hash), nil>] nil for a job a client middleware stopped
       # @param results [Array<NATS::JetStream::PubAck, StandardError>] one per published job
       # @return [Array(Array<String, nil>, Hash{Integer => StandardError})]
@@ -153,6 +166,8 @@ module Cosmo
         ack
       end
 
+      # Publishes one job's payload to its subject, with the dedup and schedule headers from {Data#headers}.
+      #
       # @param data [Data]
       # @param payload [Hash] the job's payload, possibly changed by a middleware
       # @return [NATS::JetStream::PubAck]

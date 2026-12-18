@@ -16,6 +16,8 @@ module Cosmo
       # The KV bucket of concurrency slots.
       BUCKET = "_cosmolimits"
 
+      # The shared limiter, so every worker thread uses one handle to the slots bucket.
+      #
       # @return [Limit]
       def self.instance
         @instance ||= new

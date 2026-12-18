@@ -13,6 +13,9 @@ module Cosmo
       # job's own code.
       class Expired < Exception; end # rubocop:disable Lint/InheritException
 
+      # Runs the job holding one of its class's concurrency slots and within its +duration+, releasing the slot
+      # afterward. Jobs without +limit:+ run as they are.
+      #
       # @param job [Cosmo::Job, nil] nil when this worker can't load the job's class
       # @param data [Hash]
       # @param _message [NATS::Msg]

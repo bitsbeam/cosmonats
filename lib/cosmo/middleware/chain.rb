@@ -25,18 +25,24 @@ module Cosmo
 
       # A middleware class and the arguments it's built with.
       Entry = Struct.new(:klass, :args, :kwargs) do
+        # Builds the middleware with its stored arguments. The chain calls it on every invocation.
+        #
         # @return [Object] a new instance of the middleware class
         def build
           klass.new(*args, **kwargs)
         end
       end
 
+      # Creates an empty chain, yielding it to the block for setup when one is given.
+      #
       # @yieldparam chain [Chain]
       def initialize
         @entries = []
         yield self if block_given?
       end
 
+      # Yields each entry, outermost first.
+      #
       # @yieldparam entry [Entry]
       # @return [Array<Entry>]
       def each(&)
@@ -94,6 +100,8 @@ module Cosmo
         self
       end
 
+      # Drops +klass+ from the chain, when it is there.
+      #
       # @param klass [Class]
       # @return [Chain]
       def remove(klass)
@@ -101,6 +109,8 @@ module Cosmo
         self
       end
 
+      # Tells whether +klass+ is in the chain.
+      #
       # @param klass [Class]
       # @return [Boolean]
       def exists?(klass)
@@ -108,11 +118,15 @@ module Cosmo
       end
       alias include? exists?
 
+      # Tells whether the chain has no middleware, in which case {#invoke} just runs the block.
+      #
       # @return [Boolean]
       def empty?
         @entries.empty?
       end
 
+      # Removes every middleware, so {#invoke} just runs the block.
+      #
       # @return [Chain]
       def clear
         @entries.clear

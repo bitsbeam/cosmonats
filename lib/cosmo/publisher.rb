@@ -11,6 +11,8 @@ module Cosmo
       delegate %i[publish] => :instance
     end
 
+    # The shared publisher, so every caller reuses the one {Client} connection.
+    #
     # @return [Publisher]
     def self.instance
       @instance ||= new

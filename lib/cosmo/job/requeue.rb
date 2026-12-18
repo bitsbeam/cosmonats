@@ -10,6 +10,8 @@ module Cosmo
     class Requeue < StandardError
       attr_reader :delay
 
+      # Builds the error with the delay the processor naks the job with.
+      #
       # @param delay [Numeric] seconds before the job is delivered again
       def initialize(delay = 0)
         @delay = delay

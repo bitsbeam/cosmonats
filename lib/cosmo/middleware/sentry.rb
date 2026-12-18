@@ -31,6 +31,9 @@ module Cosmo
         ::Sentry.capture_exception(error, contexts: { cosmonats: context }, hint: { background: true, integration: "cosmonats" })
       end
 
+      # Runs the job inside a Sentry transaction named after its class, with status 200 on success and 500 on failure.
+      # Passes straight through while Sentry isn't initialized.
+      #
       # @param _job [Cosmo::Job, nil] nil when this worker can't load the job's class
       # @param data [Hash]
       # @param message [NATS::Msg]

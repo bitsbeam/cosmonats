@@ -10,12 +10,16 @@ module Cosmo
     module Lane
       module_function
 
+      # Reads how many lanes the stream's consumer config sets.
+      #
       # @param stream [String, Symbol]
       # @return [Integer, nil] the stream's number of lanes, nil when it has none
       def count(stream)
         Config.dig(:consumers, :jobs, stream.to_sym, :lanes)
       end
 
+      # Picks the lane a job goes to, so jobs with the same key always land on the same lane.
+      #
       # @param stream [String, Symbol]
       # @param key [Object] an Integer is the lane itself (modulo the count), anything else is hashed into one
       # @return [Integer, nil] the job's lane, nil on a stream without lanes
@@ -25,6 +29,8 @@ module Cosmo
         (key.is_a?(Integer) ? key : Zlib.crc32(key.to_s)) % lanes
       end
 
+      # Builds the subject a job is published to, with its lane when the stream has lanes.
+      #
       # @param stream [String, Symbol]
       # @param job_name [String] the underscored job class name
       # @param key [Object] see {.pick}
@@ -48,6 +54,8 @@ module Cosmo
         subject(stream, job_name, key)
       end
 
+      # Builds the subject filter of one lane's consumer, which matches only that lane's jobs.
+      #
       # @param stream [String, Symbol]
       # @param lane [Integer]
       # @return [String] the subject filter of the lane's consumer
@@ -55,6 +63,8 @@ module Cosmo
         "jobs.#{stream}.#{name(lane)}.>"
       end
 
+      # Names a lane as it appears in its subjects and in its consumer's name.
+      #
       # @param lane [Integer]
       # @return [String] e.g. +lane-0+
       def name(lane)
