@@ -132,7 +132,23 @@ module Cosmo
                           record[:options].merge(jid:, msg_id: "#{jid}-wake-#{token}", continuation: state))
       Job::Enqueuer.publish(job, job.as_json)
       waits.remove(jid)
+      drop_timer(jid, record[:wait]) unless %w[time timeout].include?(reason)
       true
+    end
+
+    # Deletes the delayed {Wake} job of a wait that ended another way, so it doesn't linger in the +scheduled+ stream.
+    # Best effort: a timer left behind does nothing when it fires.
+    #
+    # @param jid [String]
+    # @param wait [Hash] see {Continuation#wait}
+    # @return [void]
+    def self.drop_timer(jid, wait)
+      return unless wait[:until] && Config.scheduled.enabled
+
+      subject = "#{Job::Data::SUBJECT_PREFIX}.#{Utils::String.underscore(Wake.name)}.#{jid}-wake-#{wait[:token]}"
+      Client.instance.purge(Services::SCHEDULED, subject)
+    rescue StandardError => e
+      Logger.debug e
     end
 
     # @return [API::Waits]

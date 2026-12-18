@@ -329,6 +329,18 @@ RSpec.describe Cosmo::Continuable do
         wait_until(timeout: 5) { Cosmo::API::Waits.instance.signal_data(jid, "approved").nil? }
       end
 
+      it "deletes the timeout's timer once the signal resumes the job" do
+        jid = ApprovalJob.perform_async(60)
+        wait_until(timeout: 5) { waiting?(jid) }
+        timers = stream_size("scheduled")
+
+        described_class.signal(jid, :approved)
+        wait_until(timeout: 5) { results.include?(:finished) }
+
+        expect(timers).to eq(1)
+        expect(stream_size("scheduled")).to eq(0)
+      end
+
       it "returns a signal sent before the job reaches it, without waiting" do
         jid = SecureRandom.hex(12)
         described_class.signal(jid, :approved, by: "bob")

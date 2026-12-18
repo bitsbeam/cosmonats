@@ -16,6 +16,8 @@ module Cosmo
 
     def self.wake: (::String jid, Integer | ::String token, ::String reason) -> bool
 
+    def self.drop_timer: (::String jid, Hash[Symbol, untyped] wait) -> void
+
     def self.waits: () -> API::Waits
 
     def self.claimed?: (::String jid, Hash[Symbol, untyped] record, Integer revision, ::String reason) -> bool
