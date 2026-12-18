@@ -265,6 +265,30 @@ Each step gets its own batch, `<jid>-<step>`, nested in the job's batch if it ha
 once. Give the jobs fixed jids, as above, so a step that runs again doesn't enqueue them twice. Outside a step,
 `fan_out` works as usual: it doesn't wait (see [Batches](9-batches.md#fanning-out-from-a-job-fan_out)).
 
+### How a waiting job comes back
+
+When a job waits, Cosmo acknowledges its message and keeps a copy of the job in NATS. When the wait is over, Cosmo
+publishes that copy as a new message. So:
+
+- The job is the same job, with the same jid, but its message is new. Its delivery count starts over, while its
+  failure count carries on, so `retry:` still counts every failure.
+- Whatever wakes the job does this work, in its own process. `Continuable.signal` reads the waiting job, claims it
+  and publishes it, a few calls to NATS. Called from a web request, those calls happen inside the request.
+- If the process waking the job dies after publishing it but before cleaning up, the wake is tried again. NATS drops
+  the second copy if it comes within the stream's `duplicate_window` (120 seconds by default). Later than that, the
+  job runs twice. That's one more reason each step must be safe to repeat.
+
+### Changing code while jobs wait
+
+A waiting job keeps what it had when it started waiting: its class name, its arguments, its `stream` and `retry`
+options, and the names of the steps it finished. When it comes back, it runs your new code with those. So:
+
+- Changing a class's `options` doesn't change jobs already waiting.
+- Renaming a step makes waiting jobs run it again, as Cosmo doesn't know it's done. Add steps freely, but rename one
+  only when no job waits past it.
+- Renaming or removing the class makes its waiting jobs fail when they come back, and once their retries are used up
+  they become dead jobs. Keep the class until the **Waiting** tab shows none of its jobs.
+
 ## Keeping values between steps
 
 `perform` runs from the top every time the job resumes, so instance variables don't survive a stop or a wait. Use
@@ -357,6 +381,19 @@ cursor past the order. The invoice would never be made.
 
 A resumed or waiting job stays in its batch. It doesn't take a new place in it, and the batch finishes only once the
 job finishes for good: it completes, or it's dead-lettered or dropped.
+
+A batch is kept for `config.batches.expiry`, 3 days by default, and a waiting job doesn't extend that. If a job in a
+batch waits longer, for example with `in: 7.days` or an `await` with no timeout, its batch is gone by the time it
+comes back. The job still runs, but the batch's counts are wrong and its callbacks may never run. So keep waits in a
+batch shorter than `config.batches.expiry`, or raise the expiry:
+
+```ruby
+Cosmo.configure do |config|
+  config.batches.expiry = "10d"
+end
+```
+
+The same holds for jobs in a chain, as each link is a batch.
 
 A job can't include both `Cosmo::Chain` and `Cosmo::Continuable`. A chain runs many jobs one after another; a
 continuation is one job that stops and resumes.
