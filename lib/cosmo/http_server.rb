@@ -53,6 +53,8 @@ module Cosmo
       self
     end
 
+    # Shuts the server down and waits for its thread to finish. Does nothing when it isn't running.
+    #
     # @return [void]
     def stop
       return unless @server

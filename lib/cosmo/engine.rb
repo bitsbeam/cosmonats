@@ -28,6 +28,8 @@ module Cosmo
       type && PROCESSORS.key?(type.to_sym) ? [PROCESSORS[type.to_sym]] : PROCESSORS.values
     end
 
+    # The one engine of this process, which {.run} starts and {.stopping?} asks.
+    #
     # @return [Engine]
     def self.instance
       @instance ||= new
@@ -75,6 +77,9 @@ module Cosmo
       shutdown
     end
 
+    # Tells whether the engine is still processing. It turns false once a shutdown starts, or when no processor
+    # could start.
+    #
     # @return [Boolean]
     def running?
       @running.true?
@@ -90,6 +95,8 @@ module Cosmo
       !running? || @quiet.true?
     end
 
+    # The process state the heartbeat reports to the web UI.
+    #
     # @return [String] +running+, +quiet+ (no new work fetched) or +stopping+
     def state
       return "stopping" unless running?
@@ -97,16 +104,22 @@ module Cosmo
       @quiet.true? ? "quiet" : "running"
     end
 
+    # Counts the threads working on a message now, for the heartbeat.
+    #
     # @return [Integer] threads processing messages right now, across all processors
     def busy
       Array(@processors).sum(&:busy)
     end
 
+    # Lists the jobs this process is running now, which the heartbeat writes so the web UI can show them.
+    #
     # @return [Array<Hash>] the jobs running right now, across all processors, see {Job::Processor#jobs}
     def jobs
       Array(@processors).flat_map(&:jobs)
     end
 
+    # Lists the streams and consumers each processor pulls from, for the heartbeat to show in the web UI.
+    #
     # @return [Hash{Symbol => Array<String>}] what each running processor pulls from, keyed by processor type
     def subscriptions
       Array(@processors).to_h { [PROCESSORS.key(_1.class), _1.subscriptions] }

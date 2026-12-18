@@ -48,6 +48,8 @@ module Cosmo
     # The most characters of the arguments a description shows.
     LABEL_LIMIT = 60
 
+    # Makes the job start its recorded chains once +perform+ returns, by prepending {Starter}.
+    #
     # @param base [Class] the job class
     # @return [void]
     # @raise [ArgumentError] when the class is a {Continuable} job
@@ -57,6 +59,8 @@ module Cosmo
       base.prepend(Starter)
     end
 
+    # Describes the job that recorded the chains, for the +fan_out+ batch holding them in the web UI.
+    #
     # @param klass [Class] the recording job's class
     # @param args [Array] its arguments
     # @return [String] a description such as +MonthlyReportJob(13)+, the arguments cut to {LABEL_LIMIT}
@@ -78,6 +82,9 @@ module Cosmo
       batch.jobs(retriable: true) { link[:jobs].each_with_index { |j, i| enqueue(j, "#{base}-#{i}") } }
     end
 
+    # Enqueues one recorded job of a link with its +set+ options and a fixed jid, so starting the link again after a
+    # retry doesn't enqueue it twice.
+    #
     # @param job [Hash] +class+, +args+ and +options+, as {Run#link} records them
     # @param jid [String]
     # @return [String, nil] the jid
@@ -91,6 +98,8 @@ module Cosmo
 
     # Wraps the job's +perform+ to start the chains it recorded once it returns.
     module Starter
+      # Runs the job, then starts the chains it recorded with {Chain#chain}. A job that raises starts none.
+      #
       # @param args [Array] the job's arguments
       # @return [Object] what the job's +perform+ returns
       def perform(*args)

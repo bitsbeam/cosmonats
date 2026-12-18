@@ -23,6 +23,8 @@ module Cosmo
       # The options +cosmo_options+ accepts.
       VALID_OPTIONS = %i[retry dead stream retry_in].freeze
 
+      # Gives the ActiveJob class +cosmo_options+.
+      #
       # @param base [Class]
       # @return [void]
       def self.included(base)

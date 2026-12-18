@@ -7,11 +7,15 @@ require "fileutils"
 module Cosmo
   # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Metrics/BlockLength
   class CLI
+    # Runs the +cosmo+ command on the shared {CLI}, as +bin/cosmo+ does.
+    #
     # @return [void]
     def self.run
       instance.run
     end
 
+    # The shared CLI, so the heartbeat can read the arguments the process was started with.
+    #
     # @return [CLI]
     def self.instance
       @instance ||= new
@@ -261,6 +265,8 @@ module Cosmo
       require path
     end
 
+    # The Cosmonats ASCII logo, printed when the CLI starts.
+    #
     # @return [String] the logo printed on start
     # rubocop:disable-next Layout/TrailingWhitespace,Lint/IneffectiveAccessModifier
     def self.banner

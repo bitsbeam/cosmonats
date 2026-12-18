@@ -10,6 +10,8 @@ module Cosmo
     # Seconds between heartbeats.
     INTERVAL = 10
 
+    # Builds a heartbeat for +engine+, which it asks for live state on every beat; {#start} begins beating.
+    #
     # @param engine [Engine]
     # @param options [Hash] the parsed command options
     def initialize(engine, options: {})
@@ -68,11 +70,16 @@ module Cosmo
       Logger.debug "Metrics flush error: #{e.class} #{e.message}"
     end
 
+    # Names this process, as +hostname-pid+, when it registers in and leaves the processes and jobs buckets.
+    #
     # @return [String]
     def identity
       @identity ||= "#{Socket.gethostname}-#{::Process.pid}"
     end
 
+    # Builds the entry each beat writes: the fixed details (host, pid, command line, version) plus the engine's
+    # current state, busy threads, subscriptions, memory and NATS connection.
+    #
     # @return [Hash] everything the Web UI shows about this process
     def info
       static_info.merge(

@@ -14,6 +14,8 @@ module Cosmo
         @app = app
       end
 
+      # Answers +pong+ on GET or HEAD to {PATH}, a check that the process is up; passes any other path to the app.
+      #
       # @param env [Hash] the Rack env
       # @return [Array] the Rack response
       def call(env)
