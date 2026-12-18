@@ -52,3 +52,18 @@ Cosmo::API::Cron.instance.all                                    # every schedul
 Cosmo::API::Cron.instance.run_now!("cosmo.cron.default.report_job.weekday_report")  # bypass the timer
 Cosmo::API::Cron.instance.delete!("cosmo.cron.default.report_job.weekday_report")   # stop future firings
 ```
+
+## Time zones
+
+`timezone:` takes an IANA name, such as `America/New_York`.
+
+The NATS server, not Cosmo, looks the name up, in the time zone files of the machine or container it runs on. The
+official `nats` Docker image is built from scratch and has no such files. On it, every schedule with a `timezone:`
+fails with `message schedules time zone is invalid`. Schedules without one still work.
+
+To fix it, use one of these:
+
+- the `-alpine` image, for example `nats:2.15-alpine`, which includes the time zone files,
+- the scratch image with the host's files mounted read-only: `-v /usr/share/zoneinfo:/usr/share/zoneinfo:ro`.
+
+A NATS server running straight on a Linux or macOS machine already has them.
