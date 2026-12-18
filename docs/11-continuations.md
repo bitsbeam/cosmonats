@@ -188,8 +188,8 @@ Save the cursor right after each piece of work, and make each piece safe to repe
 ## Transactions
 
 `set!` first saves the cursor, then stops the job if the worker is stopping. If that happens inside a database
-transaction, Rails commits the transaction (we checked Rails 8.1: leaving a transaction with `throw` commits it, only an
-error rolls it back).
+transaction, Rails commits the transaction. In Rails 8.1, leaving a transaction with `throw` commits it, and only an
+error rolls it back.
 
 So call `set!` last in the transaction, or after it:
 
