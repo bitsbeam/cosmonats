@@ -1,7 +1,7 @@
 module Cosmo
   class Web
     module Helpers
-      module Markup
+      module Markup : Application
         TAG: ::Regexp
         TAGS: ::Array[::String]
         HREF: ::Regexp
@@ -14,9 +14,6 @@ module Cosmo
         def tag_html: (::MatchData match) -> ::String
 
         def link_html: (::MatchData match) -> ::String
-
-        # provided by Helpers::Application
-        def h: (untyped value) -> ::String
       end
     end
   end

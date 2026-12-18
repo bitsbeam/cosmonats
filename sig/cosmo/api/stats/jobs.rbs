@@ -27,6 +27,8 @@ module Cosmo
 
         private
 
+        def stream_filter: (::String? stream) -> ::String?
+
         def bucket: () -> KV
 
         def key_for: (::String identity, Hash[Symbol, untyped] job) -> ::String

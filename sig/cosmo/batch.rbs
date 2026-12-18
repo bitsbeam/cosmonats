@@ -36,7 +36,7 @@ module Cosmo
 
     def release: () -> void
 
-    def jobs: [T] () { () -> T } -> T
+    def jobs: [T] (?retriable: bool) { () -> T } -> T
 
     def on: (Symbol event, Class klass, **untyped) -> void
 
@@ -46,13 +46,21 @@ module Cosmo
 
     private
 
+    def open_once: () -> void
+
+    def close_once: () -> void
+
+    def once_key: (Symbol step) -> ::String
+
+    def mark_once: (Symbol step) -> void
+
     def counter: () -> Batch::Counters
 
     def kv: () -> API::KV
 
     def link: (::String meta) -> void
 
-    def release_pending: (?Integer count) -> void
+    def release_pending: (?Integer count, ?msg_id: ::String?) -> void
 
     def try_fire: (Symbol event) -> void
   end

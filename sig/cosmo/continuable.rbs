@@ -1,5 +1,5 @@
 module Cosmo
-  module Continuable
+  module Continuable : Job
     RESUMPTIONS: Integer
 
     RESUME_DELAY: Integer

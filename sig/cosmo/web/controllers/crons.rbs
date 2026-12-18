@@ -16,6 +16,12 @@ module Cosmo
 
         def cron: () -> API::Cron
 
+        def kind: () -> ::String?
+
+        def query: () -> ::Hash[::Symbol, ::String]
+
+        def table: () -> ::Hash[::Symbol, untyped]
+
         def label: (::String subject) -> ::String?
       end
     end
