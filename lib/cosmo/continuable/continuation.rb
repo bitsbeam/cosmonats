@@ -76,7 +76,7 @@ module Cosmo
       # Waits for a signal, see {Continuable#await}.
       #
       # @param name [Symbol, String]
-      # @param timeout [Integer, nil] seconds
+      # @param timeout [Integer, nil] seconds; nil waits at most +config.waits.max_wait+
       # @return [Hash, Symbol] the signal's data, or +:timeout+
       # @raise [InvalidStepError] outside a step
       # @raise [NotImplementedError] when the job runs inline
@@ -89,6 +89,7 @@ module Cosmo
         return @signals[name] = data if data
         return :timeout if @timeout == name
 
+        timeout ||= Config.waits.max_wait&.then { Utils::Duration.parse(_1) }
         park!(step: @current.name, signal: name, until: timeout && (Time.now.to_i + timeout.to_i))
       end
 

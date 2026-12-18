@@ -230,6 +230,9 @@ Cosmo::Continuable.signal(jid, :packed, tracking: "1Z999AA10123456784")
 `await` returns the data sent with the signal, as a hash with symbol keys. With `timeout:` (in seconds) it returns
 `:timeout` if no signal came in time.
 
+Without `timeout:`, `await` still doesn't wait forever: after `config.waits.max_wait`, 30 days by default, it returns
+`:timeout` too. So always handle `:timeout`. Set `max_wait` to `nil` to wait with no limit.
+
 When the signal arrives, the job resumes in the same step, and the step runs again from its first line. So code above
 `await` in that step runs twice. Don't put side effects there, like sending an email or charging a card. Put them in
 an earlier step, or after `await`.
@@ -238,6 +241,8 @@ A few more rules:
 
 - `await` works only inside a step.
 - A signal sent before the job reaches `await` isn't lost. Cosmo keeps it, and `await` returns it right away.
+- A signal no job reads is deleted after `config.waits.signal_ttl`, 30 days by default, so signals sent to a job
+  that's gone don't pile up. Set it to `nil` to keep them.
 - Each signal is used once. When the step that received it finishes, Cosmo deletes it. A later `await` of the same
   name waits for a new signal.
 - `signal` returns true when this call woke the job, and false when it only stored the signal. False doesn't mean

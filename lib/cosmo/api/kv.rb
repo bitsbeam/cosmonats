@@ -36,6 +36,17 @@ module Cosmo
         publish_cas(key, value.to_s, ttl, last_seq: 0).seq
       end
 
+      # Writes +value+ under +key+, replacing what was there, and makes it expire +ttl+ seconds later. Unlike {#set}
+      # with a +ttl+, it doesn't fail when the key exists. Needs a bucket opened with +allow_msg_ttl: true+.
+      #
+      # @param key [String, Integer]
+      # @param value [#to_s]
+      # @param ttl [Integer] seconds before the key expires
+      # @return [Integer] the stored message's sequence
+      def put(key, value, ttl:)
+        client.js.publish("$KV.#{@name}.#{key}", value.to_s, ttl: [ttl.to_i, 1].max).seq
+      end
+
       # Reads +key+'s latest entry, which carries its value and revision.
       #
       # @param key [String, Integer]

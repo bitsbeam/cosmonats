@@ -291,6 +291,7 @@ RSpec.describe Cosmo::Config do
       expect(config.scheduled.enabled).to be(true)
       expect(config.dead.to_h).to eq(enabled: true, max_age: 604_800, max_msgs: 10_000, max_bytes: -1)
       expect(config.batches.expiry).to eq(259_200)
+      expect(config.waits.to_h).to eq(max_wait: "30d", signal_ttl: "30d")
       expect(config.metrics.to_h).to eq(enabled: true, retention: "30d")
       expect(config.web.jid_link).to be_nil
       expect(config.web.bid_link).to be_nil

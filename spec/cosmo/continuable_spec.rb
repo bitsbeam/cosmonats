@@ -357,6 +357,15 @@ RSpec.describe Cosmo::Continuable do
 
         expect(results).to eq(%i[requested awaiting awaiting timeout finished])
       end
+
+      it "returns :timeout once config.waits.max_wait passes when no timeout is given" do
+        Cosmo.configure { |c| c.waits.max_wait = 1 }
+
+        ApprovalJob.perform_async(nil)
+        wait_until(timeout: 10) { results.include?(:finished) }
+
+        expect(results).to eq(%i[requested awaiting awaiting timeout finished])
+      end
     end
 
     context "when the job runs inline" do
@@ -388,6 +397,18 @@ RSpec.describe Cosmo::Continuable do
 
   describe ".signal" do
     before { start_worker }
+
+    it "drops a signal no job reads once config.waits.signal_ttl passes" do
+      Cosmo.configure { |c| c.waits.signal_ttl = 1 }
+      jid = SecureRandom.hex(12)
+
+      described_class.signal(jid, :approved, by: "ann")
+      stored = Cosmo::API::Waits.instance.signal_data(jid, "approved")
+      wait_until(timeout: 5) { Cosmo::API::Waits.instance.signal_data(jid, "approved").nil? }
+
+      expect(stored).to eq(by: "ann")
+      expect(Cosmo::API::Waits.instance.signal_data(jid, "approved")).to be_nil
+    end
 
     it "returns true when it resumes a job waiting for the signal" do
       stub_const("ApprovalJob", Class.new do

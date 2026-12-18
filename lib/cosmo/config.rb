@@ -21,7 +21,7 @@ module Cosmo
     class << self
       extend Forwardable
 
-      delegate %i[[] fetch dig load server_middleware client_middleware error_handlers services scheduled dead batches metrics web] => :instance
+      delegate %i[[] fetch dig load server_middleware client_middleware error_handlers services scheduled dead batches waits metrics web] => :instance
     end
 
     # Converts seconds to the nanoseconds NATS expects for durations such as +max_age+ and a nak delay.
@@ -228,6 +228,14 @@ module Cosmo
     # @return [Batches]
     def batches
       @batches ||= Batches.new(expiry: 3 * 86_400)
+    end
+
+    # Wait settings, see {Waits}: an +await+ without +timeout:+ waits at most +max_wait+, and an unread signal is kept
+    # for +signal_ttl+, both 30 days by default.
+    #
+    # @return [Waits]
+    def waits
+      @waits ||= Waits.new(max_wait: "30d", signal_ttl: "30d")
     end
 
     # Job metrics settings: on by default, kept for 30 days, shown on the web UI's Metrics tab.

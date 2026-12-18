@@ -106,7 +106,8 @@ CLI → Engine → ThreadPool
   with a revision CAS (`waking:` reason; a retry of the same reason may finish), publishes it (dedup `<jid>-wake-<token>`,
   `timeout:` in the state for a timeout) and deletes it; a stale token does nothing. A resumed `await` step reruns and
   reads the signal from KV (preferred over a timeout); signals of finished steps (`Continuation#consumed`) are deleted
-  once the message is settled. `ctx` (≤ `CTX_LIMIT` JSON bytes) and the step's signals ride in the state. `halt!`
+  once the message is settled, or expire after `config.waits.signal_ttl` (`API::KV#put`; the bucket allows message TTLs);
+  an `await` without `timeout:` gets `config.waits.max_wait`. `ctx` (≤ `CTX_LIMIT` JSON bytes) and the step's signals ride in the state. `halt!`
   `throw`s and the job finishes as a success. Waiting doesn't count toward `resumptions:`; inline waits raise.
   The Jobs page's Waiting tab reads `API::Waits` (`count` is a server-side count, as records and signals are `erase`d
   without tombstones; `page` pages the sorted `job.*` keys) and acts through `resume` (a `manual` wake), `signal!` and

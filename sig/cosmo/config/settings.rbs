@@ -27,6 +27,13 @@ module Cosmo
       def self.new: (expiry: Numeric | ::String) -> Batches
     end
 
+    class Waits
+      attr_accessor max_wait: Numeric | ::String | nil
+      attr_accessor signal_ttl: Numeric | ::String | nil
+
+      def self.new: (max_wait: Numeric | ::String | nil, signal_ttl: Numeric | ::String | nil) -> Waits
+    end
+
     class Metrics
       attr_accessor enabled: bool
       attr_accessor retention: Numeric | ::String

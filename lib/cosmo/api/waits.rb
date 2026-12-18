@@ -21,7 +21,7 @@ module Cosmo
       end
 
       def initialize
-        @kv = KV.new(BUCKET, { replicas: Config.services.num_replicas })
+        @kv = KV.new(BUCKET, { replicas: Config.services.num_replicas, allow_msg_ttl: true })
       end
 
       # Stores a waiting job under +job.<jid>+, with everything needed to publish it again when it wakes.
@@ -119,15 +119,21 @@ module Cosmo
         true
       end
 
-      # Stores a signal under +signal.<jid>.<name>+, replacing an earlier one of the same name. It stays
-      # until the step that received it finishes, see {#consume}.
+      # Stores a signal under +signal.<jid>.<name>+, replacing an earlier one of the same name. It stays until the
+      # step that received it finishes (see {#consume}), or until +config.waits.signal_ttl+ ends, so a signal no
+      # job reads doesn't stay forever.
       #
       # @param jid [String]
       # @param name [String]
       # @param data [Hash]
       # @return [void]
       def signal(jid, name, data)
-        @kv.set("signal.#{jid}.#{name}", Utils::Json.dump(data))
+        key = "signal.#{jid}.#{name}"
+        value = Utils::Json.dump(data)
+        ttl = Config.waits.signal_ttl
+        return @kv.set(key, value) unless ttl
+
+        @kv.put(key, value, ttl: Utils::Duration.parse(ttl))
       end
 
       # Reads a stored signal's data.

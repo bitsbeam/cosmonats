@@ -17,6 +17,11 @@ module Cosmo
     # +config.batches+ in Cosmo.configure: how long a batch's tracking data lives (seconds or a duration such as "3d").
     Batches = Struct.new(:expiry, keyword_init: true)
 
+    # +config.waits+ in Cosmo.configure: limits for {Continuable} jobs that wait (seconds or a duration such as "30d").
+    # +max_wait+ is how long an +await+ without a +timeout:+ waits before it returns +:timeout+. +signal_ttl+ is how
+    # long a sent signal is kept for an +await+ that hasn't read it. +nil+ turns either limit off.
+    Waits = Struct.new(:max_wait, :signal_ttl, keyword_init: true)
+
     # +config.metrics+ in Cosmo.configure: per-day job metrics behind the web UI's Metrics tab, kept for +retention+
     # (seconds or a duration such as "30d"). Turned off, nothing is recorded and the tab is hidden.
     Metrics = Struct.new(:enabled, :retention, keyword_init: true)

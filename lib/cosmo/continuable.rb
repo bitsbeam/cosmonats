@@ -222,7 +222,8 @@ module Cosmo
     # resumes in the same step, which runs again from its start: code above +await+ in the step runs twice.
     #
     # @param name [Symbol, String]
-    # @param timeout [Numeric, nil] seconds to wait at most
+    # @param timeout [Numeric, nil] seconds to wait at most; nil waits at most +config.waits.max_wait+, 30 days by
+    #   default
     # @return [Hash, Symbol] the signal's data, or +:timeout+
     # @raise [InvalidStepError] outside a step
     # @raise [NotImplementedError] when the job runs inline
