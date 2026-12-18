@@ -80,7 +80,8 @@ module Cosmo
     # @param jid [String] the job's id
     # @param name [Symbol, String]
     # @param data [Hash] JSON values
-    # @return [Boolean] whether the job was waiting for this signal and is now resumed
+    # @return [Boolean] true when this call woke the job; false when it only stored the signal, for a later
+    #   +await+ or one the job is reaching now, which may wake it instead
     # @raise [ArgumentError] when the name is not 1-64 letters, digits, +-+ or +_+
     def self.signal(jid, name, **data)
       name = name.to_s

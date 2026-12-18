@@ -240,7 +240,8 @@ A few more rules:
 - A signal sent before the job reaches `await` isn't lost. Cosmo keeps it, and `await` returns it right away.
 - Each signal is used once. When the step that received it finishes, Cosmo deletes it. A later `await` of the same
   name waits for a new signal.
-- `signal` returns true when it woke a job that was waiting for it, and false when it only kept the signal.
+- `signal` returns true when this call woke the job, and false when it only stored the signal. False doesn't mean
+  the job missed it: the job may be reaching its `await` at that moment and wake itself with the stored signal.
 - A signal's name is letters, digits, `-` and `_`. Its data must be JSON values.
 
 ### Waiting for jobs a step fans out
