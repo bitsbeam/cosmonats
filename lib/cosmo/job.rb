@@ -231,13 +231,18 @@ module Cosmo
     # @yieldreturn [Object]
     # @return [Batch] the nested batch
     def fan_out(description: self.class.name, &)
-      bid = jid.match?(/\A\h{24}\z/) ? jid[0, 16] : jid
-      Batch.new(bid:, parent: batch_id, description:).tap { |b| b.jobs(retriable: true, &) }
+      Batch.new(bid: fan_out_id, parent: batch_id, description:).tap { |b| b.jobs(retriable: true, &) }
     end
 
     # @return [::Logger]
     def logger
       Logger.instance
+    end
+
+    private
+
+    def fan_out_id
+      jid.match?(/\A\h{24}\z/) ? jid[0, 16] : jid
     end
   end
 end

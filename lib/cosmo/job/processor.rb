@@ -158,12 +158,17 @@ module Cosmo
           Config.server_middleware.invoke(instance, data, message) do
             perform_job(instance, data: data, message: message)
           end
+          if waiting?(instance)
+            Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "wait[#{instance.continuation.wait.except(:token).keys.join(",")}]" }
+            return park(worker_class, message, data, instance.continuation)
+          end
           if interrupted?(instance)
             Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "resume[stopping]" }
             return resume(worker_class, message, data, instance.continuation)
           end
 
           message.ack
+          consume_signals(data, instance.continuation) if instance.is_a?(Continuable)
           notify_batch(data, success: true)
           Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "done" }
         rescue Requeue => e
@@ -211,7 +216,7 @@ module Cosmo
           worker.attempt = attempt(message, data)
           worker.scheduled_by = scheduled_by(message)
           worker.batch_id = data[:batch_id]
-          worker.continuation = Continuable::Continuation.new(data[:continuation], stopping: -> { stopping? }) if worker.is_a?(Continuable)
+          worker.continuation = continuation(data) if worker.is_a?(Continuable)
         end
       end
 
@@ -220,8 +225,42 @@ module Cosmo
         data.dig(:continuation, :failures).to_i + message.metadata.num_delivered
       end
 
+      def continuation(data)
+        Continuable::Continuation.new(data[:continuation], stopping: -> { stopping? }, jid: data[:jid], waits: Continuable.waits)
+      end
+
       def stopping?
         !running? || quiet?
+      end
+
+      def waiting?(instance)
+        instance.is_a?(Continuable) && instance.continuation.waiting?
+      end
+
+      # Deletes the signals the job received in steps it finished, now that its message is settled.
+      def consume_signals(data, continuation)
+        return if continuation.consumed.empty?
+
+        Continuable.waits.consume(data[:jid], continuation.consumed)
+      rescue StandardError => e
+        Logger.error e
+      end
+
+      # Keeps a {Continuable} job that waits, see {Continuable.park}, and acks its message. It stays in its batch.
+      def park(worker_class, message, data, continuation)
+        state = continuation.state(failures: attempt(message, data) - 1)
+        options = { stream: message.metadata.stream, subject: message.subject, retry: data[:retry], dead: data[:dead],
+                    batch_id: data[:batch_id] }.compact
+        Continuable.park(data[:jid], { class: data[:class], args: data[:args], options:, continuation: state,
+                                       wait: continuation.wait, parked_at: Time.now.to_i })
+        message.ack
+        consume_signals(data, continuation)
+      rescue NATS::JetStream::Error::MsgAlreadyAckd
+        Logger.info "released[shutdown]"
+      rescue StandardError => e
+        Logger.error e
+        Cosmo.handle_error(e, error_context(message, data))
+        handle_failure(worker_class, message, data, e)
       end
 
       def interrupted?(instance)
@@ -248,6 +287,7 @@ module Cosmo
         job = Data.new(data[:class], data[:args], options)
         Enqueuer.publish(job, job.as_json)
         message.ack
+        consume_signals(data, continuation)
       rescue NATS::JetStream::Error::MsgAlreadyAckd
         Logger.info "released[shutdown]"
       rescue StandardError => e

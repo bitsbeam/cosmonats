@@ -1,27 +1,53 @@
 module Cosmo
   module Continuable
     class Continuation
+      CTX_LIMIT: Integer
+
       @completed: Array[::String]
       @current: Step?
+      @signals: Hash[::String, untyped]
+      @timeout: ::String?
+      @waits: Integer
       @stopping: ^() -> bool
+      @jid: ::String?
+      @store: API::Waits?
       @encountered: Array[::String]
       @running: bool
       @advanced: bool
       @interrupted: bool
+      @batch: ::String?
 
       attr_reader failures: Integer
 
       attr_reader resumptions: Integer
 
-      def initialize: (?Hash[Symbol, untyped]? state, ?stopping: ^() -> bool) -> void
+      attr_reader ctx: Hash[Symbol, untyped]
 
-      def step: (Symbol | ::String name, start: untyped) { (Step step) -> void } -> void
+      attr_reader wait: Hash[Symbol, untyped]?
+
+      attr_reader consumed: Array[::String]
+
+      def initialize: (?Hash[Symbol, untyped]? state, ?stopping: ^() -> bool, ?jid: ::String?, ?waits: API::Waits?) -> void
+
+      def step: (Symbol | ::String name, start: untyped, ?time: Integer?) { (Step step) -> void } -> void
+
+      def await: (Symbol | ::String name, ?timeout: Numeric?) -> (Hash[Symbol, untyped] | Symbol)
+
+      def halt!: () -> void
+
+      def fanned_out: (::String bid) -> void
+
+      def running?: () -> bool
+
+      def step_name: () -> ::String?
 
       def checkpoint!: () -> void
 
       def advanced?: () -> bool
 
       def interrupted?: () -> bool
+
+      def waiting?: () -> bool
 
       def state: (?failures: Integer, ?resumptions: Integer) -> Hash[Symbol, untyped]
 
@@ -30,6 +56,18 @@ module Cosmo
       def validate!: (::String name) -> void
 
       def run: (::String name, untyped start) { (Step step) -> void } -> void
+
+      def wait_before: (::String name, untyped start, Integer time) -> void
+
+      def wait_for_batch: () -> void
+
+      def park!: (**untyped wait) -> bot
+
+      def consume_signals: () -> void
+
+      def waits!: () -> API::Waits
+
+      def check_ctx!: () -> void
     end
   end
 end

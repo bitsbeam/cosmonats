@@ -59,7 +59,15 @@ module Cosmo
 
       def attempt: (untyped message, Hash[Symbol, untyped] data) -> Integer
 
+      def continuation: (Hash[Symbol, untyped] data) -> Continuable::Continuation
+
       def stopping?: () -> bool
+
+      def waiting?: (Cosmo::Job? instance) -> bool
+
+      def consume_signals: (Hash[Symbol, untyped] data, Continuable::Continuation continuation) -> void
+
+      def park: (untyped worker_class, untyped message, Hash[Symbol, untyped] data, Continuable::Continuation continuation) -> void
 
       def interrupted?: (Cosmo::Job? instance) -> bool
 

@@ -2,6 +2,7 @@
 
 require "cosmo/continuable/step"
 require "cosmo/continuable/continuation"
+require "cosmo/continuable/wake"
 
 module Cosmo
   # Lets a long job stop partway and later resume where it stopped, as the same job: same jid, stream, lane and batch.
@@ -43,6 +44,11 @@ module Cosmo
   # never loops forever.
   #
   # Work between two checkpoints may run twice, so steps must be safe to repeat.
+  #
+  # A step can also make the job wait, without holding a worker thread: +step :name, in:+ or +at:+ waits for a time
+  # before the step, {#await} waits for a signal sent with {.signal}, and {#fan_out} in a step waits for the jobs it
+  # enqueued once the step finishes. The waiting job is kept in the +_cosmowaits+ bucket ({API::Waits}) and published
+  # again when its time comes, its signal arrives, or its jobs finish. Waiting doesn't count as resuming.
   module Continuable
     # How many times a job resumes before it is given up on, unless its class sets +resumptions:+.
     RESUMPTIONS = 100
@@ -59,10 +65,90 @@ module Cosmo
       base.prepend(Runner)
     end
 
+    # A signal's name: one NATS subject token.
+    SIGNAL_FORMAT = /\A[\w-]{1,64}\z/
+
     # @param klass [Class] a job class
     # @return [Integer] how many times its jobs resume before they are given up on
     def self.resumptions(klass)
       klass.default_options.fetch(:resumptions, RESUMPTIONS)
+    end
+
+    # Sends a signal to a job. The job's {#await} of the same name returns +data+, whether the job already waits for
+    # it or reaches the +await+ later.
+    #
+    # @param jid [String] the job's id
+    # @param name [Symbol, String]
+    # @param data [Hash] JSON values
+    # @return [Boolean] whether the job was waiting for this signal and is now resumed
+    # @raise [ArgumentError] when the name is not 1-64 letters, digits, +-+ or +_+
+    def self.signal(jid, name, **data)
+      name = name.to_s
+      raise ArgumentError, "signal name must be 1-64 letters, digits, - or _" unless name.match?(SIGNAL_FORMAT)
+
+      waits.signal(jid, name, data)
+      record, = waits.find(jid)
+      return false unless record&.dig(:wait, :signal) == name
+
+      wake(jid, record.dig(:wait, :token), "signal")
+    end
+
+    # Keeps a job that waits, and sets up what will wake it: a timer, a callback on the batch it waits for, or the
+    # signal it waits for when that was already sent.
+    #
+    # @param jid [String]
+    # @param record [Hash] +class+, +args+, +options+ (stream, subject, retry, dead, batch_id), +continuation+ (its
+    #   state) and +wait+ (see {Continuation#wait})
+    # @return [void]
+    # @raise [SchedulingDisabledError] when the job waits for a time while scheduling is turned off
+    def self.park(jid, record)
+      wait = record[:wait]
+      raise SchedulingDisabledError if wait[:until] && !Config.scheduled.enabled
+
+      waits.park(jid, record)
+      if wait[:until]
+        Wake.set(stream: record.dig(:options, :stream), jid: "#{jid}-wake-#{wait[:token]}")
+            .perform_at(wait[:until], jid, wait[:token], wait[:signal] ? "timeout" : "time")
+      end
+      Batch.find(wait[:batch]).on(:complete, Wake, jid:, token: wait[:token]) if wait[:batch]
+      wake(jid, wait[:token], "signal") if wait[:signal] && waits.signal_data(jid, wait[:signal])
+    end
+
+    # Publishes a waiting job again, once. Whatever wakes it first claims it, so a signal and its timeout arriving
+    # together resume the job only once; a retry of the same waker finishes what it started.
+    #
+    # @param jid [String]
+    # @param token [Integer] which wait of the job this wakes, so a timer left from an earlier wait does nothing
+    # @param reason [String] +time+, +timeout+, +signal+, +batch+ or +manual+
+    # @return [Boolean] whether this call published the job
+    def self.wake(jid, token, reason) # rubocop:disable Naming/PredicateMethod
+      record, revision = waits.find(jid)
+      return false unless record && record.dig(:wait, :token) == token.to_i
+      return false unless claimed?(jid, record, revision, reason)
+
+      state = record[:continuation]
+      state = state.merge(timeout: record.dig(:wait, :signal)) if reason == "timeout"
+      job = Job::Data.new(record[:class], record[:args],
+                          record[:options].merge(jid:, msg_id: "#{jid}-wake-#{token}", continuation: state))
+      Job::Enqueuer.publish(job, job.as_json)
+      waits.remove(jid)
+      true
+    end
+
+    # @return [API::Waits]
+    def self.waits
+      API::Waits.instance
+    end
+
+    # @param jid [String]
+    # @param record [Hash]
+    # @param revision [Integer]
+    # @param reason [String]
+    # @return [Boolean] whether +reason+ may wake the job: it claimed the record now, or claimed it before
+    def self.claimed?(jid, record, revision, reason)
+      return record[:waking] == reason if record[:waking]
+
+      waits.claim(jid, record.merge(waking: reason), revision)
     end
 
     # Wraps the job's +perform+ to end it quietly when a checkpoint stops it.
@@ -84,17 +170,66 @@ module Cosmo
     # Runs a step, unless an earlier run of the job finished it. Without a block it calls the job's method of the same
     # name, given the step when it takes an argument.
     #
+    # With +in:+ or +at:+ the job first waits, without holding a worker thread, then runs the step. A job resumed in
+    # the step doesn't wait again.
+    #
     # @param name [Symbol, String] unique in the job
     # @param start [Object] the cursor the step starts from
+    # @param at [Time, Integer, nil] when the step runs
+    # @param in [Numeric, nil] seconds until the step runs
     # @yieldparam step [Step]
     # @return [void]
     # @raise [InvalidStepError] when the step is nested in another, repeated, or not the one an earlier run stopped in
     # @raise [ArgumentError] without a block, when the method takes more than one argument
-    def step(name, start: nil, &block)
-      continuation.step(name, start:, &block || step_method(name))
+    # @raise [NotImplementedError] when the job runs inline and the step waits
+    def step(name, start: nil, at: nil, in: nil, &block)
+      delay = binding.local_variable_get(:in)
+      time = at ? at.to_i : (Time.now.to_i + delay.to_i if delay)
+      continuation.step(name, start:, time:, &block || step_method(name))
+    end
+
+    # Waits for a signal sent with {Continuable.signal}, without holding a worker thread. When it arrives, the job
+    # resumes in the same step, which runs again from its start: code above +await+ in the step runs twice.
+    #
+    # @param name [Symbol, String]
+    # @param timeout [Numeric, nil] seconds to wait at most
+    # @return [Hash, Symbol] the signal's data, or +:timeout+
+    # @raise [InvalidStepError] outside a step
+    # @raise [NotImplementedError] when the job runs inline
+    def await(name, timeout: nil)
+      continuation.await(name, timeout:)
+    end
+
+    # @return [Hash] values kept between steps and across resumes: JSON values under Symbol keys, at most
+    #   {Continuation::CTX_LIMIT} bytes
+    def ctx
+      continuation.ctx
+    end
+
+    # Ends the job here: no more steps run, and it finishes as a success.
+    #
+    # @return [void]
+    def halt!
+      continuation.halt!
+    end
+
+    # Inside a step, the step's batch is +<jid>-<step>+, and once the step finishes the job waits for the batch,
+    # without holding a worker thread, before its next step. Outside a step, see {Job#fan_out}.
+    #
+    # @param description [String]
+    # @return [Batch]
+    # @raise [InvalidStepError] when the step already fanned out
+    def fan_out(description: self.class.name, &)
+      return super unless continuation.running?
+
+      super.tap { |b| continuation.fanned_out(b.bid) }
     end
 
     private
+
+    def fan_out_id
+      continuation.running? ? "#{super}-#{continuation.step_name}" : super
+    end
 
     def step_method(name)
       method = method(name)
