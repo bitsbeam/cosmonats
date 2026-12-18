@@ -142,7 +142,7 @@ CLI → Engine → ThreadPool
   CAS, auto-expired by `Nats-TTL`.
 - **`Cosmo::ActiveJobAdapter`** (`lib/cosmo/active_job/`) — `config.active_job.queue_adapter = :cosmonats`; the
   ActiveJob queue name maps to a Cosmo stream. Wired up automatically inside Rails by `Cosmo::Railtie`. See
-  `docs/17-active-job.md`.
+  `docs/18-active-job.md`.
 - **Server middleware** (`Config#server_middleware`, `lib/cosmo/middleware/`) — a `Middleware::Chain`, registered via
   `Cosmo.configure { |config| config.server_middleware { |chain| ... } }`, that `Job::Processor#process` invokes as
   `call(job, data, message)` around `perform_job` (`job` is nil when the worker can't load the class, which

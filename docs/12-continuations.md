@@ -111,7 +111,7 @@ A symbol or a time comes back as a string.
 ## When a job stops
 
 A job stops only at a checkpoint, and only while its worker is shutting down or quiet (`TSTP` or `USR1`, see
-[CLI](19-cli.md)). The checkpoints are:
+[CLI](20-cli.md)). The checkpoints are:
 
 - before each step except the first,
 - `set!`, `advance!` and `checkpoint!`.
