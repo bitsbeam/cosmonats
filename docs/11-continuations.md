@@ -121,6 +121,28 @@ right away. A job that never reaches a checkpoint runs to the end, or until the 
 
 There is no time budget: a job running on a busy worker isn't stopped just because it has run for a long time.
 
+When a job stops, the rest of its `perform` doesn't run:
+
+- The code after the checkpoint is skipped: the rest of the step, the later steps, and anything after the last step.
+  Work that must run once all the steps are done belongs in the last step.
+- `ensure` blocks still run, so cleanup happens as usual.
+- A `rescue` in your code can't catch the stop, not even `rescue Exception`. Cosmo stops the job with Ruby's `throw`,
+  which skips every `rescue`, so a step that rescues its errors still stops when it should:
+
+  ```ruby
+  def import(step)
+    @account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+      order.import!
+      step.set!(order.id)
+    rescue ImportError => e
+      logger.warn(e.message)    # never catches the stop
+    end
+  end
+  ```
+
+Call `set!`, `advance!` and `checkpoint!` in the thread that runs the job. Called in a thread or fiber you started
+inside the step, they raise `UncaughtThrowError` there instead of stopping the job.
+
 ## Errors and retries
 
 What happens after an error depends on whether the job made progress in that run, meaning it finished a step or moved
@@ -162,6 +184,26 @@ Some work may run twice:
   copies then run.
 
 Save the cursor right after each piece of work, and make each piece safe to repeat, for example with an upsert.
+
+## Transactions
+
+`set!` saves the cursor first and only then checks whether the job should stop. When it stops the job inside a
+database transaction, the transaction block ends early, and ActiveRecord commits it: in Rails 8.1, a block left by
+`throw` commits, only an error rolls back. So make `set!` the last call in the transaction, or call it after the
+transaction:
+
+```ruby
+@account.orders.where("id > ?", step.cursor).order(:id).each do |order|
+  Order.transaction do
+    order.import!
+    order.invoice!
+    step.set!(order.id)    # last: the order is either fully done and saved, or not done at all
+  end
+end
+```
+
+With `set!` in the middle, between `import!` and `invoice!`, a stop there commits the import, skips the invoice, and
+moves the cursor past the order, so the invoice is never made.
 
 ## Batches
 
