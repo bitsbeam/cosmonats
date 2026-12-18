@@ -2,6 +2,7 @@
 
 module Cosmo
   module Utils
+    # Traps process signals and hands them to a thread that waits for them.
     class Signal
       # Traps the given signals, see {#initialize}.
       #

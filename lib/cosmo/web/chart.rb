@@ -6,11 +6,17 @@ module Cosmo
     # average execution time on the right one, drawn into a viewBox the page stretches to its width, axes and hover
     # targets laid out in percent.
     class Chart
+      # The chart's width in viewBox units.
       WIDTH = 1000
+      # The chart's height in viewBox units.
       HEIGHT = 220
+      # The height the bars and line can use.
       PLOT = 214
+      # Grid lines above the zero line.
       TICKS = 3
+      # The most labels on the x axis.
       LABELS = 6
+      # The widest a bar gets.
       BAR = 28
 
       # @param series [Array<Hash>] +{ date:, count:, failed:, exec_ms:, wait_ms: }+ per day, oldest first

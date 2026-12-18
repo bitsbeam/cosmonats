@@ -5,12 +5,19 @@ module Cosmo
     # Geometry for the Overview's throughput chart: an area line of the successful runs per day and a bar per day for
     # the failed ones, drawn into a viewBox the page stretches to its width, axes and hover targets laid out in percent.
     class Throughput
+      # The chart's width in viewBox units.
       WIDTH = 1000
+      # The chart's height in viewBox units.
       HEIGHT = 220
+      # The height the line can use.
       PLOT = 214
+      # The height the failure bars can use.
       FAILED = 54
+      # The widest a bar gets.
       BAR = 22
+      # Grid lines above the zero line.
       TICKS = 3
+      # The most labels on the x axis.
       LABELS = 5
 
       # @param series [Array<Hash>] +{ date:, count:, failed:, exec_ms: }+ per day, oldest first

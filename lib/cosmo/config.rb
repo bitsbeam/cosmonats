@@ -5,11 +5,17 @@ require "forwardable"
 require "cosmo/config/settings"
 
 module Cosmo
+  # Cosmo's configuration: the YAML settings as a Hash, plus the settings made in Ruby with {Cosmo.configure}.
   class Config < ::Hash
+    # Nanoseconds in a second.
     NANO = 1_000_000_000
+    # Where Cosmo looks for the config file.
     DEFAULT_PATH = "config/cosmo.yml"
+    # The built-in defaults, which the user's file is merged over.
     DEFAULTS_FILE = File.expand_path(DEFAULT_PATH, __dir__)
+    # Streams Cosmo sets up itself, which the YAML can't define.
     SERVICE_STREAMS = %i[scheduled dead].freeze
+    # Keys whose value can be a list of groups, flattened when read.
     GROUPED = [%i[consumers jobs], %i[setup cron]].freeze
 
     class << self

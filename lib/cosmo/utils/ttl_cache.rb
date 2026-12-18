@@ -2,6 +2,7 @@
 
 module Cosmo
   module Utils
+    # A thread-safe in-memory cache whose entries expire.
     class TTLCache
       def initialize
         @store = {}

@@ -9,8 +9,11 @@ module Cosmo
       # heartbeat rewrites an entry, so the bucket's own order shifts constantly), and they alone give the process
       # count and the fleet's thread count, so only a page's worth of entries is ever read.
       class Processes < Registry
+        # Seconds a process's entry lives after its last heartbeat.
         TTL = 60
+        # The KV bucket of worker processes.
         BUCKET = "_cosmoprocesses"
+        # What a process can be pulling for.
         KINDS = %w[jobs streams jobs+streams none].freeze
 
         # Which processors a process is pulling for, judged by its non-empty subscriptions.

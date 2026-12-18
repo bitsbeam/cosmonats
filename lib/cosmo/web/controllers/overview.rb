@@ -6,11 +6,17 @@ require "cosmo/web/throughput"
 module Cosmo
   class Web
     module Controllers
+      # The Overview tab: counts, throughput, workers and running jobs.
       class Overview < Application
+        # The throughput chart's periods, in days.
         RANGES = [7, 30].freeze
+        # The most worker threads drawn as cells.
         CELLS = 64
+        # Running jobs shown.
         RUNNING = 9
+        # Processes shown.
         PROCESSES = 3
+        # The highest batch count the badge shows; more shows as +100++.
         BATCHES = 100
 
         # Renders the overview page.

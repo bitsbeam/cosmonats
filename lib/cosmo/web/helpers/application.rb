@@ -4,7 +4,9 @@ require "cosmo/web/renderer"
 
 module Cosmo
   class Web
+    # Helpers the view templates use.
     module Helpers
+      # Escaping, formatting and URL helpers for the views.
       module Application
         include Renderer
 

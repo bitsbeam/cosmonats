@@ -97,7 +97,9 @@ module Cosmo
   class Batch
     extend Dispatcher
 
+    # The KV bucket of batch state: meta, callbacks and markers.
     BUCKET = "_cosmobatches"
+    # The events a callback can be registered for.
     EVENTS = %i[success complete].freeze
 
     # @return [Batch, nil] the batch whose #jobs block runs on this thread

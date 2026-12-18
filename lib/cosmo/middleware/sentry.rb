@@ -13,12 +13,18 @@ module Cosmo
     #     config.error_handlers << Cosmo::Middleware::Sentry::ERROR_HANDLER
     #   end
     class Sentry
+      # Starts every transaction name.
       NAME_PREFIX = "Cosmonats"
+      # The transaction's operation.
       OP_NAME = "queue.cosmonats"
+      # The transaction's origin.
       SPAN_ORIGIN = "auto.queue.cosmonats"
+      # The status of a job that succeeded.
       STATUS_OK = 200
+      # The status of a job that failed.
       STATUS_FAIL = 500
 
+      # Sends errors to Sentry. Add it to +config.error_handlers+.
       ERROR_HANDLER = lambda do |error, context|
         next unless ::Sentry.initialized?
 

@@ -4,10 +4,13 @@ require "logger"
 require "forwardable"
 
 module Cosmo
+  # Cosmo's logger, with a per-thread context such as the running job's jid.
   module Logger
     TRACE = -1 # Below DEBUG; opt in with COSMO_LOG_LEVEL=trace for high-frequency polling/loop noise
 
+    # Tags added to every log line of the current thread.
     module Context
+      # The thread variable holding the context.
       KEY = :cosmo_context
 
       # Merges +options+ into the current thread's log context, restoring the previous one after the block when given.
@@ -39,6 +42,7 @@ module Cosmo
       end
     end
 
+    # Turns a log entry into one line with its time, level and context.
     class BaseFormatter < ::Logger::Formatter
       # @return [String] the current thread's id, in base 36
       def tid
@@ -51,6 +55,7 @@ module Cosmo
       end
     end
 
+    # The default log format: time, level, context tags and the message.
     class SimpleFormatter < BaseFormatter
       # @param severity [String]
       # @param time [Time]

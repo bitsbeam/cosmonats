@@ -5,7 +5,9 @@ require "time"
 
 module Cosmo
   module Job
+    # A job's message: its payload, subject and headers, built from its class, arguments and options.
     class Data
+      # A job's options unless its class or the config sets them.
       DEFAULTS = { stream: :default, retry: 3, dead: true, limit: nil }.freeze
 
       # A jid ends up in the +Nats-Msg-Id+ header and in the subject of a delayed job, so it is one NATS subject token.

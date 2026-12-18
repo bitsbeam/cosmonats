@@ -5,6 +5,7 @@ require "cosmo/web/controllers/application"
 module Cosmo
   class Web
     module Controllers
+      # The Processes tab: the worker processes and what they run.
       class Processes < Application
         # Renders the processes page, or only its table for htmx.
         #

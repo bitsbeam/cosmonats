@@ -2,6 +2,7 @@
 
 module Cosmo
   module Utils
+    # Measures how long something took.
     class Stopwatch
       def initialize
         reset

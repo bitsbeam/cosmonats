@@ -15,7 +15,9 @@ require "cosmo/http_server/ping"
 module Cosmo
   # WEBrick server running the Rack app in a background thread.
   class HTTPServer
+    # The host the server listens on unless configured.
     DEFAULT_HOST = "0.0.0.0"
+    # The response for any other path.
     NOT_FOUND = [404, { "content-type" => "application/json" }, ['{"error":"not found"}']].freeze
 
     # Routing is done by middlewares, anything unmatched falls through to 404.

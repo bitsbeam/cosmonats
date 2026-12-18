@@ -6,8 +6,11 @@ module Cosmo
     # dead letter queue. The worker that raised is long gone by the time the dead jobs
     # page is rendered, so the cause has to travel with the message itself.
     class Failure
+      # The most bytes a header keeps.
       HEADER_LIMIT = 1024
+      # The most backtrace lines kept.
       BACKTRACE_LINES = 10
+      # What joins the backtrace lines in one header.
       BACKTRACE_SEPARATOR = " | "
 
       # @param exception [Exception]

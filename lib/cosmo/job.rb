@@ -11,6 +11,7 @@ require "cosmo/job/limit"
 require "cosmo/job/processor"
 
 module Cosmo
+  # Include it in a class to make it a job: a +perform+ method that runs in a worker, enqueued with +perform_async+.
   module Job
     # @param base [Class] the job class including Job
     # @return [void]
@@ -18,6 +19,7 @@ module Cosmo
       base.extend(ClassMethods)
     end
 
+    # The class methods a job class gets: options and the ways to enqueue it.
     module ClassMethods
       # @option config [Symbol] :stream NATS stream to publish to (default: :default)
       # @option config [Integer, Boolean] :retry max delivery attempts before giving up (default: +max_retries+

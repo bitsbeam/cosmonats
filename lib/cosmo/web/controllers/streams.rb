@@ -5,6 +5,7 @@ require "cosmo/web/controllers/application"
 module Cosmo
   class Web
     module Controllers
+      # The Streams tab: every stream, its size, and pause or purge.
       class Streams < Application
         # Renders the streams page, or only the stream list for htmx.
         #

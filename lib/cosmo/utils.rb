@@ -10,6 +10,7 @@ require "cosmo/utils/thread_pool"
 require "cosmo/utils/ttl_cache"
 
 module Cosmo
+  # Small helpers Cosmo uses everywhere.
   module Utils
   end
 end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Cosmo
+  # Code that runs around every job, and the middleware Cosmo ships with.
   module Middleware
     # An ordered list of middleware classes wrapped around job execution, outermost first.
     #
@@ -17,11 +18,12 @@ module Cosmo
     #   end
     #
     #   Cosmo.configure do |config|
-    #     config.server_middleware { |с| с.add Timing, threshold: 5 }
+    #     config.server_middleware { |c| c.add Timing, threshold: 5 }
     #   end
     class Chain
       include Enumerable
 
+      # A middleware class and the arguments it's built with.
       Entry = Struct.new(:klass, :args, :kwargs) do
         # @return [Object] a new instance of the middleware class
         def build

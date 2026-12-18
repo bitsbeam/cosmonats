@@ -9,7 +9,9 @@ module Cosmo
     # An entry's key is what the Web UI counts and pages by: the server counts keys and lists them sorted, so only
     # the entries on the page being shown are ever read.
     class Registry
+      # Entries per page.
       LIMIT = 25
+      # Seconds the sorted list of keys is cached.
       KEYS_TTL = 2
 
       # @return [Registry]

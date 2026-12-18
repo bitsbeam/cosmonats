@@ -6,6 +6,7 @@ module Cosmo
     # config values don't have to be spelled out as bare, uncommented integers.
     # Numbers pass through unchanged, since existing config already uses plain seconds.
     module Duration
+      # Seconds in each unit.
       UNITS = {
         "s" => 1,
         "m" => 60,
@@ -15,6 +16,7 @@ module Cosmo
         "mo" => 2_592_000, # 30 days
         "y" => 31_536_000
       }.freeze
+      # A number and its unit, such as +30m+.
       PART = /(\d+)(mo|[smhdwy])/
 
       module_function

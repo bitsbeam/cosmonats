@@ -7,6 +7,7 @@ module Cosmo
     class Cache
       # Seconds a response is shared. Override with COSMO_WEB_CACHE_TTL; 0 turns the cache off.
       TTL = 2
+      # The most responses kept; past it, expired ones are dropped.
       LIMIT = 256
 
       # @return [Cache]

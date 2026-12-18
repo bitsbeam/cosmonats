@@ -5,6 +5,7 @@ require "cosmo/api/cron/entry"
 
 module Cosmo
   module Job
+    # Pulls jobs from their streams, runs them, and retries, dead-letters or resumes them.
     class Processor < ::Cosmo::Processor
       # Headers the scheduler consumes rather than forwards. The +X-+ ones address the dispatch
       # itself or, like +X-File+, only mark the cron template, and NATS sets
@@ -12,8 +13,11 @@ module Cosmo
       DISPATCH_HEADERS = ["X-Stream", "X-Subject", "X-Execute-At", NATS::JetStream::Header::EXPECTED_STREAM,
                           NATS::JetStream::Header::SCHEDULER, NATS::JetStream::Header::SCHEDULE_NEXT,
                           API::Cron::Entry::FILE_HEADER].freeze
+      # The most bytes of a job's arguments the web UI's running list shows.
       ARGS_LIMIT = 256
+      # How many times a finished job tries to tell its batch.
       NOTIFY_ATTEMPTS = 5
+      # Seconds before the first retry of telling the batch, doubled after each try.
       NOTIFY_DELAY = 1
 
       # @param options [Hash] the CLI options

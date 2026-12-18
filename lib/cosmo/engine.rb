@@ -3,7 +3,9 @@
 require "concurrent-ruby"
 
 module Cosmo
+  # Runs a worker process: starts the job and stream processors, and handles the signals that quiet or stop it.
   class Engine
+    # The processor for each command: +jobs+ or +streams+.
     PROCESSORS = {
       jobs: Job::Processor,
       streams: Stream::Processor

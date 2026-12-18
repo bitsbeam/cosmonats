@@ -9,6 +9,7 @@ require "cosmo/api/cron"
 require "cosmo/api/batch"
 
 module Cosmo
+  # Read and change what Cosmo keeps in NATS: streams, jobs, batches, crons, KV buckets and the dashboard stats.
   module API
   end
 end

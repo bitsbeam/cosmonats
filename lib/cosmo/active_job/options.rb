@@ -20,6 +20,7 @@ module Cosmo
     #             failed job (+count+ is the 1-based delivery attempt that just failed). Falls back to the
     #             default backoff if unset, non-numeric/non-positive, or raising.
     module Options
+      # The options +cosmo_options+ accepts.
       VALID_OPTIONS = %i[retry dead stream retry_in].freeze
 
       # @param base [Class]
@@ -28,6 +29,7 @@ module Cosmo
         base.extend(ClassMethods)
       end
 
+      # Adds +cosmo_options+ to ActiveJob classes.
       module ClassMethods
         # Set Cosmo-specific options for this job class.
         # Merges with any options inherited from a superclass.

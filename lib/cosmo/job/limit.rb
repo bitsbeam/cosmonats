@@ -13,6 +13,7 @@ module Cosmo
     # expires it automatically via the per-message Nats-TTL header. Both
     # paths leave the slot equally empty -- no tombstone, no delete marker.
     class Limit
+      # The KV bucket of concurrency slots.
       BUCKET = "_cosmolimits"
 
       # @return [Limit]

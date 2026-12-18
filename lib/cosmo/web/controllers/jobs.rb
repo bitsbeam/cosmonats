@@ -5,6 +5,7 @@ require "cosmo/web/controllers/application"
 module Cosmo
   class Web
     module Controllers
+      # The Jobs tab: busy, enqueued, scheduled and dead jobs, and what you can do to them.
       class Jobs < Application
         # What an underscored class name can be inside a subject, with no wildcard or token separator to widen a purge.
         CLASS_TOKEN = /\A[a-z0-9_-]+\z/

@@ -4,6 +4,7 @@ require "time"
 
 module Cosmo
   module API
+    # A job stored in a stream, as the web UI shows it: its payload, headers and where it goes next.
     class Job
       attr_reader :message, :stream
 

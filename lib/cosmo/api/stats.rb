@@ -7,6 +7,7 @@ require "cosmo/api/stats/metrics"
 
 module Cosmo
   module API
+    # The dashboard's numbers: job totals, busy workers, queue sizes and metrics.
     module Stats
       module_function
 

@@ -2,6 +2,7 @@
 
 module Cosmo
   module Stream
+    # Pulls messages for each stream class and hands them to it, one at a time or in batches.
     class Processor < ::Cosmo::Processor
       RELEASE_DELAY = "10s" # How long NATS holds a message released by a timed out shutdown before redelivering it (override via COSMO_STREAMS_RELEASE_DELAY)
 

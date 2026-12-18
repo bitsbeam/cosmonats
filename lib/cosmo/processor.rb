@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Cosmo
+  # What the job and stream processors share: fetching from NATS on the thread pool, quiet mode and shutdown.
   class Processor
     STREAM_PAUSED_RECHECK_TTL = "5s" # How long a stream's paused state is cached before re-checking (override via COSMO_STREAM_PAUSED_RECHECK_TTL)
     STREAMS_PAUSED_IDLE_SLEEP = "1s" # How long to sleep when every stream is paused, preventing a tight CPU spin (override via COSMO_STREAMS_PAUSED_IDLE_SLEEP)

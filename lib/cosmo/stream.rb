@@ -6,6 +6,7 @@ require "cosmo/stream/processor"
 require "cosmo/stream/serializer"
 
 module Cosmo
+  # Include it in a class to process a NATS stream's messages as they arrive.
   module Stream
     # @param base [Class] the stream class including Stream
     # @return [void]
@@ -13,6 +14,7 @@ module Cosmo
       base.extend(ClassMethods)
     end
 
+    # The class methods a stream class gets: options and publishing.
     module ClassMethods
       # Registers the class as a stream processor and merges the given options over its defaults.
       #

@@ -6,7 +6,9 @@ require "cosmo/web/chart"
 module Cosmo
   class Web
     module Controllers
+      # The Metrics tab: runs, failures and timings per job class.
       class Metrics < Application
+        # The periods to choose from, in days.
         RANGES = { 1 => "Today", 7 => "7 days", 30 => "30 days" }.freeze
 
         # Renders the metrics page, or 404 while metrics are disabled.
