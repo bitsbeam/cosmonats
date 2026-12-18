@@ -39,6 +39,8 @@ module Cosmo
       { ack_policy: "explicit", max_deliver: 5, max_ack_pending: 100, ack_wait: 10, subject: "jobs.#{SCHEDULED}.>" }
     end
 
+    # The +dead+ stream, holding the jobs given up on for as long as the +config.dead+ limits allow.
+    #
     # @return [Hash, nil] nil when dead-lettering is turned off
     def dead_stream
       dead = Config.dead

@@ -24,6 +24,8 @@ module Cosmo
       delegate %i[[] fetch dig load server_middleware client_middleware error_handlers services scheduled dead batches metrics web] => :instance
     end
 
+    # Converts seconds to the nanoseconds NATS expects for durations such as +max_age+ and a nak delay.
+    #
     # @param seconds [Numeric]
     # @return [Integer] nanoseconds
     def self.to_ns(seconds)
@@ -62,6 +64,8 @@ module Cosmo
       end
     end
 
+    # Reads and normalizes one config file on its own, without merging it over the built-in defaults.
+    #
     # @param path [String]
     # @return [Hash] the file's config, normalized
     def self.parse_file(path)
@@ -85,6 +89,8 @@ module Cosmo
       Utils::Hash.deep_merge(defaults, user).tap { normalize!(_1) }
     end
 
+    # Rejects a config file that sets what only +Cosmo.configure+ may set, with a message saying where it moved.
+    #
     # @param config [Hash] a parsed config file
     # @return [void]
     # @raise [ConfigError] when +config+ sets a service stream or +batch_expiry+, which Cosmo.configure owns, or
@@ -104,6 +110,8 @@ module Cosmo
       raise ConfigError, "`batch_expiry` moved out of cosmo.yml: Cosmo.configure { |config| config.batches.expiry = ... }"
     end
 
+    # Checks the +lanes+ of every job consumer before it is used to build consumer names and subjects.
+    #
     # @param config [Hash] a parsed config file
     # @return [void]
     # @raise [ConfigError] when a job consumer's +lanes+ is not a positive integer
@@ -169,6 +177,8 @@ module Cosmo
       end
     end
 
+    # The one config of the process, which {#load} fills and +Cosmo.configure+ yields.
+    #
     # @return [Config]
     def self.instance
       @instance ||= new
@@ -192,31 +202,43 @@ module Cosmo
       replace(self.class.build(Utils::Hash.deep_merge(user, Hash(overrides))))
     end
 
+    # Settings shared by Cosmo's own streams and KV buckets, such as their replica count. Set from +Cosmo.configure+.
+    #
     # @return [Services]
     def services
       @services ||= Services.new(num_replicas: 1)
     end
 
+    # Settings of the +scheduled+ stream that delayed jobs and crons go through. On by default.
+    #
     # @return [Scheduled]
     def scheduled
       @scheduled ||= Scheduled.new(enabled: true)
     end
 
+    # Settings of the +dead+ stream that holds given-up jobs: on by default, keeping them for 7 days, at most 10,000.
+    #
     # @return [Dead]
     def dead
       @dead ||= Dead.new(enabled: true, max_age: 7 * 86_400, max_msgs: 10_000, max_bytes: -1)
     end
 
+    # Batch settings: +expiry+ is how long an unfinished batch's state is kept, 3 days by default.
+    #
     # @return [Batches]
     def batches
       @batches ||= Batches.new(expiry: 3 * 86_400)
     end
 
+    # Job metrics settings: on by default, kept for 30 days, shown on the web UI's Metrics tab.
+    #
     # @return [Metrics]
     def metrics
       @metrics ||= Metrics.new(enabled: true, retention: "30d")
     end
 
+    # Web UI settings: +jid_link+ and +bid_link+ turn job and batch ids into links to your own pages.
+    #
     # @return [WebUI]
     def web
       @web ||= WebUI.new(jid_link: nil, bid_link: nil)
@@ -235,6 +257,8 @@ module Cosmo
       @error_handlers ||= []
     end
 
+    # The logger Cosmo writes to: stdout unless {#logger=} replaced it.
+    #
     # @return [::Logger] the logger Cosmo writes to, see {Logger.instance}
     def logger
       Logger.instance

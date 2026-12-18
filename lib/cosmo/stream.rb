@@ -8,6 +8,8 @@ require "cosmo/stream/serializer"
 module Cosmo
   # Include it in a class to process a NATS stream's messages as they arrive.
   module Stream
+    # Adds {ClassMethods} to the class that includes the module.
+    #
     # @param base [Class] the stream class including Stream
     # @return [void]
     def self.included(base)
@@ -32,6 +34,8 @@ module Cosmo
       end
       alias cosmo_options options
 
+      # Publishes +data+ to the class's stream, on its publisher subject unless +subject+ is given.
+      #
       # @param data [Object] serialized with the publisher's serializer
       # @param subject [String, nil] defaults to the publisher's subject
       # @param options [Hash] passed on to the JetStream publish
@@ -86,22 +90,30 @@ module Cosmo
     alias process_many process
     alias process_batch process
 
+    # Handles the current {#message}. A stream class overrides it, or {#process} to work on the whole batch at once.
+    #
     # @return [void]
     # @raise [NotImplementedError] unless the stream class overrides it or {#process}
     def process_one
       raise NotImplementedError, "#{self.class}#process_one must be implemented"
     end
 
+    # The logger Cosmo writes to, the same as {Logger.instance}.
+    #
     # @return [::Logger]
     def logger
       Logger.instance
     end
 
+    # The message being processed on this thread, set by {#process} around each {#process_one} call.
+    #
     # @return [Message, nil] the message being processed by {#process_one}
     def message
       Thread.current[:cosmo_message]
     end
 
+    # Publishes +data+ through {ClassMethods#publish}, so a stream can send messages on while it processes.
+    #
     # @param data [Object] serialized with the publisher's serializer
     # @param subject [String, nil] defaults to the publisher's subject
     # @param options [Hash] passed on to the JetStream publish

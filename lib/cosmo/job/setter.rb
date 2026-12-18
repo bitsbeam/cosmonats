@@ -22,6 +22,9 @@ module Cosmo
       # @return [Hash{Symbol => Object}] the options, without +jid+ and +jids+
       attr_reader :options
 
+      # Checks and keeps the per-call options, holding +jid:+ and +jids:+ apart, since each fits only some of the
+      # enqueue methods.
+      #
       # @param job_class [Class] the job class including {Job}
       # @param options [Hash] a subset of {OPTIONS}
       # @raise [ArgumentError] when an option is not one of {OPTIONS}, or both +jid+ and +jids+ are given
@@ -39,6 +42,8 @@ module Cosmo
         @options = options.except(:jid, :jids)
       end
 
+      # Enqueues one job now, with these options.
+      #
       # @param args [Array] arguments passed to the job's +perform+
       # @return [String, nil] the job's jid, or nil when a client middleware stopped the publish
       # @raise [ArgumentError] when +jids+ was set, it is for {#perform_bulk}
@@ -46,6 +51,8 @@ module Cosmo
         @job_class.perform(*args, **job_options)
       end
 
+      # Enqueues many jobs at once with these options, taking their jids from +jids:+ when it is set.
+      #
       # @param list [Array<Array>] each job's arguments
       # @return [Array<String, nil>] each job's jid, nil for one a client middleware stopped
       # @raise [ArgumentError] when +jid+ was set, +jids+ is for a list, or when +jids+ is not one jid per job
@@ -55,6 +62,8 @@ module Cosmo
         @job_class.perform_bulk(list, jids: @jids, **@options)
       end
 
+      # Enqueues one job with these options, to run at +timestamp+.
+      #
       # @param timestamp [Time, Integer] when the job runs
       # @param args [Array] arguments passed to the job's +perform+
       # @return [String, nil] the job's jid, or nil when a client middleware stopped the publish
@@ -63,6 +72,8 @@ module Cosmo
         @job_class.perform(*args, **job_options, at: timestamp)
       end
 
+      # Enqueues one job with these options, to run +interval+ seconds from now.
+      #
       # @param interval [Numeric] seconds from now until the job runs
       # @param args [Array] arguments passed to the job's +perform+
       # @return [String, nil] the job's jid, or nil when a client middleware stopped the publish

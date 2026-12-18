@@ -19,6 +19,9 @@ module Cosmo
       # The widest a bar gets.
       BAR = 28
 
+      # Sets the left axis from the day with the highest count and the right one from the slowest average execution
+      # time, each rounded up to a round number.
+      #
       # @param series [Array<Hash>] +{ date:, count:, failed:, exec_ms:, wait_ms: }+ per day, oldest first
       def initialize(series)
         @series = series
@@ -26,11 +29,15 @@ module Cosmo
         @exec_top = top(series.filter_map { _1[:exec_ms] }.max.to_f)
       end
 
+      # Tells whether no day had a successful run, so the view shows an empty state instead of the chart.
+      #
       # @return [Boolean]
       def empty?
         @series.all? { _1[:count].zero? }
       end
 
+      # Builds the SVG path of the bars, each as tall as the day's count on the left axis.
+      #
       # @return [String] the path of the run bars, one per day with runs
       def bars
         width = (slot * 0.6).clamp(2, BAR).round(1)
@@ -42,6 +49,8 @@ module Cosmo
         end.join(" ")
       end
 
+      # Builds the SVG path of the average execution time line, scaled to the right axis.
+      #
       # @return [String] the path of the execution time line, broken over days without a successful run
       def line
         drawing = false
@@ -57,11 +66,16 @@ module Cosmo
         end.join(" ")
       end
 
+      # Builds the SVG path of the grid lines across the chart, one per tick from the zero line up.
+      #
       # @return [String] the path of the horizontal grid lines
       def grid
         (0..TICKS).map { "M0 #{(HEIGHT - (PLOT * _1 / TICKS.to_f)).round(1)} H#{WIDTH}" }.join(" ")
       end
 
+      # The values both y axes print beside each grid line: the count on the left, execution time in milliseconds on the
+      # right.
+      #
       # @return [Array<Hash>] +{ count:, exec_ms: }+ per grid line, top down
       def ticks
         TICKS.downto(0).map do |step|
@@ -69,6 +83,8 @@ module Cosmo
         end
       end
 
+      # The x axis dates as month/day, placed under their days' centers.
+      #
       # @return [Array<Hash>] +{ left:, text: }+ x axis labels in percent, thinned out to at most LABELS
       def labels
         every = (@series.size / LABELS.to_f).ceil.clamp(1, nil)
@@ -77,6 +93,9 @@ module Cosmo
         end
       end
 
+      # The hover targets the view lays over the chart: a column per day, with the dot and the tooltip's date and
+      # numbers.
+      #
       # @return [Array<Hash>] per day the hover column +left+/+width+, its +center+, the execution time dot +dot+
       #   (nil without one) and the bar top +top+, in percent, with the day's numbers
       def points

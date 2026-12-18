@@ -15,6 +15,9 @@ module Cosmo
         @check = check || method(:default_check)
       end
 
+      # Answers GET or HEAD on {PATH} with each check's result as JSON, 200 when all pass and 503 otherwise; passes any
+      # other path to the app.
+      #
       # @param env [Hash] the Rack env
       # @return [Array] the Rack response
       def call(env)

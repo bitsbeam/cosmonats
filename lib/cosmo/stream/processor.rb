@@ -6,6 +6,8 @@ module Cosmo
     class Processor < ::Cosmo::Processor
       RELEASE_DELAY = "10s" # How long NATS holds a message released by a timed out shutdown before redelivering it (override via COSMO_STREAMS_RELEASE_DELAY)
 
+      # The stream classes this processor consumes, which the heartbeat reports for the web UI.
+      #
       # @return [Array<String>] names of the stream classes being processed
       def subscriptions
         @consumers.map { |(_, config, _)| config[:class].name }

@@ -102,6 +102,8 @@ module Cosmo
     # The events a callback can be registered for.
     EVENTS = %i[success complete].freeze
 
+    # The batch whose {#jobs} block is running on this thread; jobs enqueued now join it.
+    #
     # @return [Batch, nil] the batch whose #jobs block runs on this thread
     def self.current
       Thread.current[:cosmo_batch]
@@ -120,11 +122,15 @@ module Cosmo
       release_pending(bid, msg_id: "batch.#{bid}.#{jid}.pending")
     end
 
+    # The total, pending and failed counters of every batch, shared by all batches.
+    #
     # @return [Counters]
     def self.counter
       @counter ||= Counters.new("batch")
     end
 
+    # The batch state bucket, whose entries expire after +config.batches.expiry+.
+    #
     # @return [API::KV] the bucket holding every batch's metadata, callbacks, and results
     def self.kv
       @kv ||= API::KV.new(BUCKET, ttl: Utils::Duration.parse(Config.batches.expiry), replicas: Config.services.num_replicas)
@@ -141,6 +147,8 @@ module Cosmo
       end
     end
 
+    # Reads the parent's id off a nested batch's id, which is a dotted path, with no lookup.
+    #
     # @param bid [String] a batch id
     # @return [String, nil] the parent's id taken from a nested batch's path, nil for a batch without a parent
     def self.parent(bid)
@@ -149,6 +157,8 @@ module Cosmo
 
     attr_reader :bid, :parent_id, :description
 
+    # Creates a batch and writes its meta: a nested one is linked under its parent, so the parent waits for it.
+    #
     # @param bid [String, nil] your own batch id instead of a generated one; with +parent:+ the batch's own part,
     #   without it a full id, where a path names a nested batch
     # @param parent [String, nil] the enclosing batch's id

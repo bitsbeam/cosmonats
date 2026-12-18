@@ -13,17 +13,23 @@ module Cosmo
       # What joins the backtrace lines in one header.
       BACKTRACE_SEPARATOR = " | "
 
+      # Describes +exception+ as the headers stored with a dead job.
+      #
       # @param exception [Exception]
       # @return [Hash{String => String}] headers describing the failure
       def self.headers(exception)
         new(exception).headers
       end
 
+      # Wraps the exception that made the job die.
+      #
       # @param exception [Exception]
       def initialize(exception)
         @exception = exception
       end
 
+      # Builds the error's class, message and first backtrace lines as headers, each one line and cut short to fit.
+      #
       # @return [Hash{String => String}]
       def headers
         headers = { "X-Error-Class" => name, "X-Error-Message" => message }

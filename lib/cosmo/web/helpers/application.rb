@@ -13,6 +13,9 @@ module Cosmo
         # Seconds between htmx auto-refreshes. Override with COSMO_WEB_POLL_INTERVAL.
         POLL_INTERVAL = 5
 
+        # How often the views refresh their panels, from COSMO_WEB_POLL_INTERVAL or POLL_INTERVAL; views put it in
+        # +data-poll+.
+        #
         # @return [Integer] seconds between htmx auto-refreshes
         def poll_interval
           @poll_interval ||= ENV.fetch("COSMO_WEB_POLL_INTERVAL", POLL_INTERVAL).to_i
@@ -29,6 +32,8 @@ module Cosmo
           erb(template, locals)
         end
 
+        # Formats a byte size in the largest unit (1 KB = 1024 B) that keeps it at 1 or more, to two decimals.
+        #
         # @param bytes [Integer, String, nil]
         # @return [String] e.g. "0 B", "1.5 KB", "2.25 GB"
         def format_bytes(bytes)
@@ -40,12 +45,16 @@ module Cosmo
           "#{(b / (1024.0**i)).round(2)} #{sizes[i]}"
         end
 
+        # Groups an integer's digits in threes with commas.
+        #
         # @param num [Integer, String]
         # @return [String] e.g. "1,234,567"
         def format_numbers(num)
           num.to_s.reverse.gsub(/(\d{3})(?=\d)/, "\\1,").reverse
         end
 
+        # Formats Unix seconds in the web server's local time; a value that can't be read is shown as given.
+        #
         # @param value [Numeric, String, nil] Unix seconds
         # @return [String] e.g. "2026-10-16 13:22:16", or "N/A" without a value
         def format_timestamp(value)
@@ -56,6 +65,8 @@ module Cosmo
           value.to_s
         end
 
+        # Formats a duration in milliseconds, switching to seconds from 1 s and to two units from a minute.
+        #
         # @param millis [Numeric, nil]
         # @return [String] e.g. "340 ms", "1.25 s", "2m 3s", "2h 41m", or "—" without a value
         def duration(millis)
@@ -66,12 +77,16 @@ module Cosmo
           span((millis / 1_000).round)
         end
 
+        # Formats the time from +value+ until now, for the views' "started" and "ago" columns.
+        #
         # @param value [Time, Integer, String] the start, as a Time or Unix seconds
         # @return [String] the time since then, e.g. "45s", "3m 10s", "2h 5m", "1d 4h"
         def elapsed(value)
           span(Time.now.to_i - value.to_i)
         end
 
+        # Formats a number of seconds in its two largest units, cut down rather than rounded.
+        #
         # @param seconds [Integer]
         # @return [String] the two largest units, e.g. "45s", "3m 10s", "2h 5m", "1d 4h"
         def span(seconds)
@@ -86,6 +101,9 @@ module Cosmo
           end
         end
 
+        # Formats how long ago a stream got its last message. NATS reports a zero time (year 1) for a stream that never
+        # had one.
+        #
         # @param state [NATS::JetStream::API::StreamState]
         # @return [String] e.g. "3m 10s ago", or "never" for a stream that has not received a message
         def last_message(state)
@@ -95,6 +113,8 @@ module Cosmo
           "never"
         end
 
+        # Formats the time left until a scheduled job is due, in its largest whole unit.
+        #
         # @param value [Numeric, String, nil] Unix seconds
         # @return [String] the time left, e.g. "45s", "3m", "2h", "1d", "Ready" once passed, or "N/A" without a value
         def time_until(value)
@@ -109,6 +129,8 @@ module Cosmo
           "#{(diff / 86_400).to_i}d"
         end
 
+        # Shortens a count to fit a badge or stat: millions as M, 10,000 and up as k, smaller numbers with commas.
+        #
         # @param num [Integer, String, nil]
         # @return [String] e.g. "940", "18.9k", "1.28M"
         def compact_number(num)
@@ -119,6 +141,9 @@ module Cosmo
           format_numbers(n)
         end
 
+        # Formats a duration in seconds in its largest unit with at most one decimal, for stream settings such as max
+        # age.
+        #
         # @param seconds [Numeric, nil]
         # @return [String] e.g. "45s", "30m", "7d", or "—" without a value
         def format_span(seconds)
@@ -140,6 +165,8 @@ module Cosmo
           "var(--c#{(index % 5) + 1})"
         end
 
+        # The sidebar's pages; Crons shows only while scheduling is enabled, Metrics only while metrics are.
+        #
         # @return [Array<Hash>] the sidebar entries, +:key+, +:label+ and +:path+, for the enabled pages
         def nav_items
           items = [%w[overview Overview /], %w[jobs Jobs /jobs], %w[streams Streams /streams]]
@@ -149,6 +176,8 @@ module Cosmo
           items.map { |key, label, path| { key:, label:, path: } }
         end
 
+        # Names the sidebar entry to highlight: the path's first segment, with the process pages under Overview.
+        #
         # @return [String] the nav key of the page being rendered
         def current_section
           path = @request.path_info
@@ -157,6 +186,9 @@ module Cosmo
           path.split("/")[1].to_s
         end
 
+        # Describes the NATS server for the sidebar's connection box, which shows NATS as unreachable when this is
+        # empty: while the circuit is open or the client can't tell.
+        #
         # @return [Hash] the connected NATS server's +:url+, +:name+ and +:version+, empty while unknown
         def nats_server
           return {} if Web::Circuit.instance.open?
@@ -170,12 +202,16 @@ module Cosmo
           {}
         end
 
+        # Escapes a value for HTML text or an attribute, for views that print data from NATS or the request.
+        #
         # @param value [Object]
         # @return [String] the value, HTML-escaped
         def h(value)
           Rack::Utils.escape_html(value.to_s)
         end
 
+        # Escapes a value for a URL query string, as the +config.web+ link templates do with ids.
+        #
         # @param value [Object]
         # @return [String] the value, URL-escaped
         def u(value)
@@ -202,6 +238,8 @@ module Cosmo
           end
         end
 
+        # Tells whether the request is for exactly this route, mount prefix left out; an empty path counts as "/".
+        #
         # @param path [String] a mount-relative route
         # @return [Boolean] whether the request is for exactly this route
         def current_page?(path)
@@ -210,12 +248,16 @@ module Cosmo
           request_path == path
         end
 
+        # Tells whether the request falls under any of these routes, mount prefix left out.
+        #
         # @param values [Array<String>] mount-relative route prefixes
         # @return [Boolean] whether the request path starts with any of them
         def path_prefix?(*values)
           values.any? { |v| @request.path_info.start_with?(v) }
         end
 
+        # Tells whether the request came from this route, comparing the referrer's path without the mount prefix.
+        #
         # @param path [String] a mount-relative route
         # @return [Boolean] whether the request's referrer is this route
         def referrer?(path)

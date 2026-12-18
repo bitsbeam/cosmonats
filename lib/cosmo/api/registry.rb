@@ -14,6 +14,8 @@ module Cosmo
       # Seconds the sorted list of keys is cached.
       KEYS_TTL = 2
 
+      # The shared instance of this subclass, so a process keeps one bucket handle and one key cache per registry.
+      #
       # @return [Registry]
       def self.instance
         @instance ||= new
@@ -66,6 +68,8 @@ module Cosmo
         @kv.erase(sanitize(key))
       end
 
+      # Reads one page of entries: the page's keys come from the cached sorted list, so only their values are fetched.
+      #
       # @param page [Integer, nil]
       # @param limit [Integer]
       # @param filter [String, nil] a key filter, every key when nil
@@ -83,6 +87,8 @@ module Cosmo
         @kv.direct_entries.filter_map { Utils::Json.parse(_1.last) }
       end
 
+      # Counts the live entries from the cached key list, so it can lag writes by up to +KEYS_TTL+ seconds.
+      #
       # @return [Integer] the number of live entries, counted by the server
       def size
         keys.size

@@ -10,16 +10,22 @@ module Cosmo
         # The stream's description in NATS.
         DESCRIPTION = "Cosmo statistics"
 
+        # The shared counters of the +jobs+ namespace, so every caller reads and bumps the same totals.
+        #
         # @return [Totals]
         def self.instance
           @instance ||= new("jobs")
         end
 
+        # Reads how many job runs succeeded, across every worker.
+        #
         # @return [Integer]
         def processed
           get(:processed)
         end
 
+        # Reads how many job attempts raised, across every worker, retries included.
+        #
         # @return [Integer]
         def failed
           get(:failed)

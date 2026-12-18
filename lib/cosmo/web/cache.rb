@@ -10,11 +10,15 @@ module Cosmo
       # The most responses kept; past it, expired ones are dropped.
       LIMIT = 256
 
+      # The process-wide cache {Web} keeps GET responses in, so requests from every tab share it.
+      #
       # @return [Cache]
       def self.instance
         @instance ||= new
       end
 
+      # Starts an empty cache; a +ttl+ of 0 turns it off.
+      #
       # @param ttl [Numeric] seconds a response is shared
       def initialize(ttl: ENV.fetch("COSMO_WEB_CACHE_TTL", TTL).to_f)
         @ttl = ttl
@@ -23,6 +27,9 @@ module Cosmo
         @gates = {}
       end
 
+      # Returns the fresh value cached under +key+, or computes and caches it. Requests for the same key wait for one
+      # computation instead of each reading NATS.
+      #
       # @param key [Object]
       # @yieldreturn [Object] the value, computed only when no fresh copy is cached
       # @return [Object]

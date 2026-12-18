@@ -20,6 +20,8 @@ module Cosmo
           num_replicas: Config.services.num_replicas, description: self::DESCRIPTION }
       end
 
+      # Sets up counters whose keys all sit under +namespace+ in the class's stream.
+      #
       # @param namespace [String] the subject segment every key of this instance counts under
       def initialize(namespace)
         @namespace = namespace
@@ -78,6 +80,8 @@ module Cosmo
       end
       alias purge reset
 
+      # Reads +key+'s counter, answering 0 when NATS can't be reached, so a caller that only shows counts doesn't fail.
+      #
       # @param key [Symbol, String]
       # @return [Integer] the counter's value, 0 when it was never written or can't be read
       def get(key)
@@ -107,6 +111,9 @@ module Cosmo
         nil
       end
 
+      # Applies the +Nats-Incr+ delta +value+ (such as +"+1"+) to +key+, creating the counters stream once when
+      # it is missing.
+      #
       # @param msg_id [String, nil] when given, sent as Nats-Msg-Id so a redelivered
       #   caller (e.g. a job whose ack was lost and retried) collapses onto the
       #   stream's duplicate_window instead of double-applying the +/- delta.

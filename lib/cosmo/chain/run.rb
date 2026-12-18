@@ -6,6 +6,8 @@ module Cosmo
     class Run
       attr_reader :key, :description, :links, :callbacks
 
+      # Starts an empty run; +key+ tells it apart from the job's other chains and ends the run's batch id.
+      #
       # @param key [String]
       # @param description [String, nil]
       def initialize(key, description)

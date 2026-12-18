@@ -21,6 +21,8 @@ module Cosmo
 
       module_function
 
+      # Converts a duration such as +1h30m+ into seconds. Numbers and numeric strings are taken as seconds already.
+      #
       # @param value [Numeric, String] seconds, or a duration such as "20s", "1h", "1h1m", "7d"
       # @return [Numeric] seconds
       # @raise [ArgumentError] when +value+ is not a valid duration

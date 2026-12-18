@@ -8,6 +8,8 @@ module Cosmo
         @store = {}
       end
 
+      # Stores +value+ under +key+, to expire after +ttl+ seconds.
+      #
       # @param key [Object]
       # @param value [Object]
       # @param ttl [Numeric, nil] seconds until the value expires, nil keeps it forever
@@ -17,6 +19,8 @@ module Cosmo
         value
       end
 
+      # Reads the value under +key+, dropping it when it has expired.
+      #
       # @param key [Object]
       # @return [Object, nil] the value, or nil when it is missing or expired
       def get(key)
@@ -25,6 +29,8 @@ module Cosmo
         @store[key].first
       end
 
+      # Reads the value under +key+, or computes it with the block and caches it when it is missing or expired.
+      #
       # @param key [Object]
       # @param ttl [Numeric, nil] seconds until a computed value expires
       # @yieldreturn [Object] the value, computed only when no fresh copy is cached

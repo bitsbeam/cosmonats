@@ -12,6 +12,9 @@ module Cosmo
       # The stream's description in NATS.
       DESCRIPTION = "Cosmo batch progress"
 
+      # The counters stream's config, with +max_age+ set to +config.batches.expiry+ so an abandoned batch's counters
+      # expire.
+      #
       # @return [Hash]
       def self.stream_config
         super.merge(max_age: Config.to_ns(Utils::Duration.parse(Config.batches.expiry)))

@@ -16,6 +16,8 @@ module Cosmo
     # Messages per request in a batched direct get.
     DIRECT_BATCH = 1000
 
+    # The shared connection, so the whole process talks to NATS over one socket.
+    #
     # @return [Client]
     def self.instance
       @instance ||= Client.new
@@ -31,11 +33,15 @@ module Cosmo
       ENV.fetch("COSMO_CLIENT_NAME") { "cosmo-#{program_name}-#{Socket.gethostname}-#{Process.pid}" }
     end
 
+    # How long JetStream calls and direct gets wait for a reply: +COSMO_JS_TIMEOUT+, else {JS_TIMEOUT}.
+    #
     # @return [Integer] seconds to wait for a JetStream API reply
     def self.js_timeout
       ENV.fetch("COSMO_JS_TIMEOUT", JS_TIMEOUT).to_i
     end
 
+    # How long connecting to NATS may take: +COSMO_CONNECT_TIMEOUT+, else {CONNECT_TIMEOUT}.
+    #
     # @return [Integer] seconds to wait for the connection to the server
     def self.connect_timeout
       ENV.fetch("COSMO_CONNECT_TIMEOUT", CONNECT_TIMEOUT).to_i
@@ -58,6 +64,8 @@ module Cosmo
       @js = @nc.jetstream(timeout: self.class.js_timeout)
     end
 
+    # Publishes one message to JetStream and waits for the stream to store it.
+    #
     # @param subject [String]
     # @param payload [String]
     # @param params [Hash] JetStream publish options, e.g. +header:+
@@ -95,12 +103,16 @@ module Cosmo
       ephemeral_subscribe(subject, config)
     end
 
+    # Reads a stream's config and state, such as its message count and consumers.
+    #
     # @param name [String, Symbol]
     # @return [NATS::JetStream::API::StreamInfo]
     def stream_info(name)
       js.stream_info(name)
     end
 
+    # Creates a stream from +config+, which holds JetStream stream settings such as +subjects:+ and +max_age:+.
+    #
     # @param name [String, Symbol]
     # @param config [Hash]
     # @return [NATS::JetStream::API::StreamCreateResponse]
@@ -108,6 +120,8 @@ module Cosmo
       js.add_stream(name: name, **config)
     end
 
+    # Deletes a stream with all its messages and consumers.
+    #
     # @param name [String, Symbol]
     # @param params [Hash]
     # @return [Boolean]
@@ -115,6 +129,8 @@ module Cosmo
       js.delete_stream(name, params)
     end
 
+    # Replaces a stream's config with +config+, which must hold every setting, not just the changed ones.
+    #
     # @param name [String, Symbol]
     # @param config [Hash]
     # @return [NATS::JetStream::API::StreamCreateResponse]
@@ -146,6 +162,8 @@ module Cosmo
       []
     end
 
+    # Reads the streams on the server with their config and state in one request, for the web UI's stream lists.
+    #
     # @return [Array<NATS::JetStream::API::StreamInfo>] every stream's info, as {#stream_info} returns it; empty when
     #   the request fails
     def list_streams
@@ -169,6 +187,8 @@ module Cosmo
       update_stream(name, config)
     end
 
+    # Drops the paused mark {#pause_stream} set, so workers fetch from the stream again.
+    #
     # @param name [String]
     # @return [void]
     def unpause_stream(name)
@@ -178,6 +198,8 @@ module Cosmo
       update_stream(name, config)
     end
 
+    # Tells whether {#pause_stream} marked the stream paused.
+    #
     # @param name [String]
     # @return [Boolean] false when the server doesn't answer in time
     def stream_paused?(name)
@@ -186,6 +208,8 @@ module Cosmo
       false
     end
 
+    # Lists a stream's consumers with their config and state, in one request.
+    #
     # @param stream_name [String]
     # @return [Array<Hash>] the stream's consumers as JetStream reports them
     def list_consumers(stream_name)
@@ -194,6 +218,8 @@ module Cosmo
       Array(data["consumers"])
     end
 
+    # Reads one consumer's config and state, such as its pending and unacked counts.
+    #
     # @param stream_name [String]
     # @param consumer_name [String]
     # @return [NATS::JetStream::API::ConsumerInfo]
@@ -201,6 +227,8 @@ module Cosmo
       js.consumer_info(stream_name, consumer_name)
     end
 
+    # Deletes a consumer from a stream; its messages stay.
+    #
     # @param stream_name [String]
     # @param consumer_name [String]
     # @return [Boolean]
@@ -208,6 +236,8 @@ module Cosmo
       js.delete_consumer(stream_name, consumer_name)
     end
 
+    # Reads one stored message from a stream, by sequence or by subject.
+    #
     # @param stream_name [String, Symbol]
     # @param options [Hash] e.g. +seq:+, or +subject:+ for the last message on it
     # @return [NATS::JetStream::API::RawStreamMsg]
@@ -310,6 +340,9 @@ module Cosmo
       names.sort
     end
 
+    # Deletes one message from a stream by its sequence. A failure comes back in the reply's +error+ instead of
+    # raising.
+    #
     # @param name [String] the stream
     # @param seq [Integer]
     # @return [Hash] the JetStream API reply
@@ -345,6 +378,8 @@ module Cosmo
       allow_msg_ttl ? create_kv_with_msg_ttl(name, **options) : js.create_key_value({ bucket: name }.merge(options))
     end
 
+    # Closes the NATS connection.
+    #
     # @return [void]
     def close
       nc.close

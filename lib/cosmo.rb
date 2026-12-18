@@ -95,6 +95,9 @@ module Cosmo
     # @return [Hash{Integer => StandardError}] why each failed job was not enqueued, by its index
     attr_reader :errors
 
+    # Keeps the jids and the errors by index, so a caller can tell which jobs went out, and names the first error in
+    # the message.
+    #
     # @param jids [Array<String, nil>]
     # @param errors [Hash{Integer => StandardError}]
     def initialize(jids, errors)
