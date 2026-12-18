@@ -159,7 +159,7 @@ module Cosmo
             perform_job(instance, data: data, message: message)
           end
           if waiting?(instance)
-            Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "wait[#{instance.continuation.wait.except(:token).keys.join(",")}]" }
+            Logger.with(elapsed: sw.elapsed_seconds) { Logger.info "wait[#{instance.continuation.wait.except(:token, :step).keys.join(",")}]" }
             return park(worker_class, message, data, instance.continuation)
           end
           if interrupted?(instance)

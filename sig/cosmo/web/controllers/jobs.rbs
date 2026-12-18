@@ -12,6 +12,14 @@ module Cosmo
 
         def dead: () -> Web::response
 
+        def waiting: () -> Web::response
+
+        def resume_waiting: () -> Web::response
+
+        def signal_waiting: () -> Web::response
+
+        def cancel_waiting: () -> Web::response
+
         def _queues: () -> Web::response
 
         def retry: () -> Web::response
@@ -51,6 +59,10 @@ module Cosmo
         def scheduled_locals: () -> ::Hash[::Symbol, untyped]
 
         def dead_locals: () -> ::Hash[::Symbol, untyped]
+
+        def waiting_locals: () -> ::Hash[::Symbol, untyped]
+
+        def waiting_jid: () -> ::String?
 
         def stored_locals: (::String name, ?order: ::Symbol) -> ::Hash[::Symbol, untyped]
 

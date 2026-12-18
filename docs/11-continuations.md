@@ -151,6 +151,10 @@ resumes, as the same job, with the same jid, in the same batch.
 
 Waiting doesn't count as a resumption.
 
+The web UI's **Jobs** page has a **Waiting** tab. It lists each waiting job with its step and what it waits for. From
+there you can send the signal a job awaits (with no data), resume a job right away, or cancel it. A cancelled job never
+runs again, and its batch counts it as failed.
+
 ### Start with plain jobs
 
 Most of the time you don't need to wait in a step. A job that enqueues the next one does the same, and is simpler:

@@ -5,7 +5,7 @@ require "cosmo/web/controllers/application"
 module Cosmo
   class Web
     module Controllers
-      # The Jobs tab: busy, enqueued, scheduled and dead jobs, and what you can do to them.
+      # The Jobs tab: busy, enqueued, scheduled, waiting and dead jobs, and what you can do to them.
       class Jobs < Application
         # What an underscored class name can be inside a subject, with no wildcard or token separator to widen a purge.
         CLASS_TOKEN = /\A[a-z0-9_-]+\z/
@@ -38,6 +38,43 @@ module Cosmo
           return not_found unless Config.scheduled.enabled
 
           tab("scheduled")
+        end
+
+        # Renders the waiting tab: {Continuable} jobs waiting for a time, a signal or the jobs they fanned out.
+        #
+        # @return [Array] the Rack response
+        def waiting
+          tab("waiting")
+        end
+
+        # Publishes a waiting job again now, as if what it waits for had come.
+        #
+        # @return [Array] the Rack response
+        def resume_waiting
+          jid = waiting_jid or return not_found
+
+          resumed = API::Waits.instance.resume(jid)
+          ok panel("waiting") + flash(resumed ? "Job #{jid} resumed" : "Job #{jid} no longer waits")
+        end
+
+        # Sends the signal a waiting job awaits, with no data.
+        #
+        # @return [Array] the Rack response
+        def signal_waiting
+          jid = waiting_jid or return not_found
+
+          sent = API::Waits.instance.signal!(jid)
+          ok panel("waiting") + flash(sent ? "Signal sent to job #{jid}" : "Job #{jid} no longer waits for a signal")
+        end
+
+        # Drops a waiting job, so it never runs again. Its batch counts it as failed.
+        #
+        # @return [Array] the Rack response
+        def cancel_waiting
+          jid = waiting_jid or return not_found
+
+          cancelled = API::Waits.instance.cancel(jid)
+          ok panel("waiting") + flash(cancelled ? "Job #{jid} cancelled" : "Job #{jid} no longer waits")
         end
 
         # Renders the dead tab, or 404 while the dead stream is disabled.
@@ -178,6 +215,7 @@ module Cosmo
         def counts
           counts = { busy: API::Stats.busy, enqueued: API::Stats.enqueued }
           counts[:scheduled] = API::Stats.scheduled if Config.scheduled.enabled
+          counts[:waiting] = API::Waits.instance.count
           counts[:dead] = API::Stats.dead if Config.dead.enabled
           counts
         end
@@ -227,6 +265,20 @@ module Cosmo
 
         def scheduled_locals
           stored_locals("scheduled")
+        end
+
+        def waiting_locals
+          waits = API::Waits.instance
+          total = waits.count
+          page, limit, total_pages = paginate(total, API::Waits::LIMIT)
+          polling = polling?
+          { jobs: waits.page(page:, limit:), total:, page:, limit:, total_pages:, polling:,
+            query: { limit:, poll: (0 unless polling) }.compact }
+        end
+
+        def waiting_jid
+          jid = params["jid"].to_s
+          jid if jid.match?(Job::Data::JID_FORMAT)
         end
 
         def dead_locals

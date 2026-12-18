@@ -17,8 +17,8 @@ module Cosmo
       # @return [Hash] values kept between steps
       attr_reader :ctx
 
-      # @return [Hash, nil] what the job waits for, once a step made it wait: +token+, and +until+ (a Unix time),
-      #   +signal+ or +batch+
+      # @return [Hash, nil] what the job waits for, once a step made it wait: +token+, +step+ (the step that waits, or
+      #   the one whose fan-out it waits for), and +until+ (a Unix time), +signal+ or +batch+
       attr_reader :wait
 
       # @return [Array<String>] the signals whose steps this run finished: delete them once the job's message is settled
@@ -87,7 +87,7 @@ module Cosmo
         return @signals[name] = data if data
         return :timeout if @timeout == name
 
-        park!(signal: name, until: timeout && (Time.now.to_i + timeout.to_i))
+        park!(step: @current.name, signal: name, until: timeout && (Time.now.to_i + timeout.to_i))
       end
 
       # Ends the job: no more steps run.
@@ -181,14 +181,14 @@ module Cosmo
 
       def wait_before(name, start, time)
         @current = Step.new(name, start, resumed: false, continuation: self)
-        park!(until: time)
+        park!(step: name, until: time)
       end
 
       def wait_for_batch
         bid = @batch or return
 
         @batch = nil
-        park!(batch: bid)
+        park!(step: @completed.last, batch: bid)
       end
 
       def park!(**wait)

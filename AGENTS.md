@@ -108,6 +108,10 @@ CLI → Engine → ThreadPool
   reads the signal from KV (preferred over a timeout); signals of finished steps (`Continuation#consumed`) are deleted
   once the message is settled. `ctx` (≤ `CTX_LIMIT` JSON bytes) and the step's signals ride in the state. `halt!`
   `throw`s and the job finishes as a success. Waiting doesn't count toward `resumptions:`; inline waits raise.
+  The Jobs page's Waiting tab reads `API::Waits` (`count` is a server-side count, as records and signals are `erase`d
+  without tombstones; `page` pages the sorted `job.*` keys) and acts through `resume` (a `manual` wake), `signal!` and
+  `cancel` (claims, drops the record, its signals and timer, and notifies the batch as failed). A wake by anything
+  but its timer purges the wait's `Wake` timer from `scheduled` (`Continuable.drop_timer`).
 - **`Cosmo::Services`** (`lib/cosmo/services.rb`) — the service streams Cosmo depends on, built on demand from the
   `Cosmo.configure` settings (never from YAML, since an initializer runs after the CLI loads it): `scheduled` stream +
   consumer (`config.scheduled.enabled`; off → no stream, no scheduler, `perform_in`/crons raise

@@ -10,6 +10,9 @@ module Cosmo
       # The KV bucket of waiting jobs and signals.
       BUCKET = "_cosmowaits"
 
+      # Waiting jobs per page.
+      LIMIT = 25
+
       # @return [Waits]
       def self.instance
         @instance ||= new
@@ -47,10 +50,65 @@ module Cosmo
         false
       end
 
+      # Removes a waiting job's record without a trace, so {#count} stays exact.
+      #
       # @param jid [String]
       # @return [void]
       def remove(jid)
-        @kv.delete("job.#{jid}")
+        @kv.erase("job.#{jid}")
+      end
+
+      # @return [Integer] how many jobs wait, counted by the server
+      def count
+        @kv.direct_count("job.>")
+      end
+
+      # A page of the waiting jobs, in the order of their jids.
+      #
+      # @param page [Integer] from 1
+      # @param limit [Integer]
+      # @return [Array<Hash>] each job's record (+class+, +args+, +options+, +continuation+, +wait+, +parked_at+), with
+      #   its +jid+
+      def page(page: 1, limit: LIMIT)
+        keys = @kv.direct_keys("job.>").sort.slice((page - 1) * limit, limit) || []
+        values = @kv.direct_values(keys)
+        keys.filter_map { |k| values[k] && Utils::Json.parse(values[k])&.merge(jid: k.delete_prefix("job.")) }
+      end
+
+      # Publishes a waiting job again now, as if what it waits for had come. A job waiting for a signal resumes
+      # without it, so its +await+ waits again.
+      #
+      # @param jid [String]
+      # @return [Boolean] whether the job was waiting and is now resumed
+      def resume(jid)
+        record, = find(jid)
+        record ? Continuable.wake(jid, record.dig(:wait, :token), "manual") : false
+      end
+
+      # Sends the signal a waiting job awaits, with no data.
+      #
+      # @param jid [String]
+      # @return [Boolean] whether the job was waiting for a signal and is now resumed
+      def signal!(jid)
+        record, = find(jid)
+        name = record&.dig(:wait, :signal)
+        name ? Continuable.signal(jid, name) : false
+      end
+
+      # Drops a waiting job, so it never runs again, with the signals sent to it. Its batch counts it as failed.
+      #
+      # @param jid [String]
+      # @return [Boolean] whether the job was waiting and is now dropped
+      def cancel(jid) # rubocop:disable Naming/PredicateMethod
+        record, revision = find(jid)
+        return false unless record && Continuable.claimed?(jid, record, revision, "cancel")
+
+        remove(jid)
+        Continuable.drop_timer(jid, record[:wait])
+        @kv.erase("signal.#{jid}.>")
+        batch_id = record.dig(:options, :batch_id)
+        Cosmo::Batch.notify(batch_id, jid, success: false) if batch_id
+        true
       end
 
       # @param jid [String]
@@ -73,7 +131,7 @@ module Cosmo
       # @param names [Array<String>]
       # @return [void]
       def consume(jid, names)
-        names.each { |n| @kv.delete("signal.#{jid}.#{n}") }
+        names.each { |n| @kv.erase("signal.#{jid}.#{n}") }
       end
     end
   end
