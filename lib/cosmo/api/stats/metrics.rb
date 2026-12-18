@@ -17,6 +17,9 @@ module Cosmo
         # Seconds a worker's clock, which names the day, may run ahead of the NATS server's, which stamps the message.
         CLOCK_SKEW = 60
 
+        # The shared buffer and reader, so every worker thread records into the one buffer the heartbeat
+        # flushes.
+        #
         # @return [Metrics]
         def self.instance
           @instance ||= new
@@ -65,6 +68,8 @@ module Cosmo
           end
         end
 
+        # Sums each job class's metrics over the last +days+ days, for the Metrics tab's table.
+        #
         # @param days [Integer] today and the days before it
         # @return [Array<Hash>] per job class +:job+, +:count+, +:failed+, +:exec_ms+ and +:wait_ms+ (averages in
         #   milliseconds, nil without data), most runs first, failures included
@@ -74,6 +79,8 @@ module Cosmo
           totals.map { |job, sums| row(sums).merge(job: job) }.sort_by { -(_1[:count] + _1[:failed]) }
         end
 
+        # Sums the metrics per day, for one job class or all of them, for the throughput and per-class charts.
+        #
         # @param job_class [String, nil] nil sums every job class
         # @param days [Integer]
         # @return [Array<Hash>] one +{ date:, count:, failed:, exec_ms:, wait_ms: }+ per day, oldest first

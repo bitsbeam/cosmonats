@@ -21,6 +21,8 @@ module Cosmo
         @kv = client.kv(@name, **@options)
       end
 
+      # Writes +value+ under +key+. With +ttl+ it only creates a key that is absent, and that key expires on its own.
+      #
       # @param key [String, Integer]
       # @param value [#to_s]
       # @param ttl [Integer, nil] seconds before the key expires; with it the key is only created when absent
@@ -34,6 +36,8 @@ module Cosmo
         publish_cas(key, value.to_s, ttl, last_seq: 0).seq
       end
 
+      # Reads +key+'s latest entry, which carries its value and revision.
+      #
       # @param key [String, Integer]
       # @return [NATS::KeyValue::Entry, nil] nil when the key doesn't exist
       def get(key)
@@ -219,6 +223,8 @@ module Cosmo
         client.purge("KV_#{@name}", ">")
       end
 
+      # Counts the live keys by walking every key in the bucket, so it costs more as the bucket grows.
+      #
       # @return [Integer] the number of live keys
       def count
         keys(limit: nil).size

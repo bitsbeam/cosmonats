@@ -41,12 +41,16 @@ module Cosmo
           @kv.erase("*.#{Registry.token(identity)}.*")
         end
 
+        # Counts the running jobs from their keys alone, without reading an entry.
+        #
         # @param stream [String, nil] only the jobs on this stream
         # @return [Integer] the jobs running, counted by the server
         def count(stream = nil)
           @kv.direct_count(stream_filter(stream))
         end
 
+        # Reads one page of the running jobs, in key order: stream, then worker, then job id.
+        #
         # @param page [Integer, nil]
         # @param limit [Integer]
         # @param stream [String, nil] only the jobs on this stream

@@ -19,6 +19,8 @@ module Cosmo
       # What was read of finished batches, kept per Ruby process: a finished batch no longer changes, so the web UI's
       # refreshes read it once. Holds up to +limit+ batches, dropping the oldest first.
       class Finished
+        # Starts an empty store that holds up to +limit+ batches.
+        #
         # @param limit [Integer] the most batches kept
         def initialize(limit)
           @limit = limit
@@ -26,6 +28,8 @@ module Cosmo
           @entries = {}
         end
 
+        # Answers +key+ for +bid+ from the store, or runs the block and keeps its value when the block marks it final.
+        #
         # @param bid [String]
         # @param key [Symbol] what was read of the batch
         # @yieldreturn [Array(Object, Boolean)] the value, and whether it is final and can be kept
@@ -39,6 +43,8 @@ module Cosmo
           value
         end
 
+        # Counts the batches held, which never goes past the limit given to {#initialize}.
+        #
         # @return [Integer] how many batches are kept
         def size
           @lock.synchronize { @entries.size }
@@ -78,6 +84,8 @@ module Cosmo
         Page.new(batches, (newest if newer?(newest, subject)), (oldest if older?(oldest, subject)))
       end
 
+      # Tells whether a page has a newer page before it, so the web UI knows to link to it.
+      #
       # @param newest [Integer] the sequence of a page's newest batch
       # @param subject [String] the metas the page lists
       # @return [Boolean] whether a batch was created after it
@@ -85,6 +93,8 @@ module Cosmo
         kv.direct_count(subject, since: newest + 1).positive?
       end
 
+      # Tells whether a page has an older page after it, so the web UI knows to link to it.
+      #
       # @param oldest [Integer] the sequence of a page's oldest batch
       # @param subject [String] the metas the page lists
       # @return [Boolean] whether a batch was created before it
@@ -109,16 +119,22 @@ module Cosmo
         kv.direct_entries("*.meta", limit:).size
       end
 
+      # The bucket {Cosmo::Batch} keeps its state in, read here and never written.
+      #
       # @return [KV] the bucket holding each batch's meta, callbacks and finalized snapshot
       def self.kv
         Cosmo::Batch.kv
       end
 
+      # The counters {Cosmo::Batch} updates as its jobs finish, read for an open batch's live stats.
+      #
       # @return [Cosmo::Batch::Counters] the per-batch total, pending and failed counters
       def self.counter
         Cosmo::Batch.counter
       end
 
+      # The process-wide store of finished batches, created on first use.
+      #
       # @return [Finished] what was read of finished batches, shared by every reader in this Ruby process
       def self.finished
         @finished ||= Finished.new(FINISHED_LIMIT)
@@ -126,6 +142,8 @@ module Cosmo
 
       attr_reader :bid
 
+      # Wraps batch +bid+ for reading; nothing is fetched until a reader asks.
+      #
       # @param bid [String] the batch id
       # @param meta [String, nil] the batch's stored meta when already read, so it isn't read again
       def initialize(bid, meta = nil)
@@ -133,16 +151,22 @@ module Cosmo
         @meta = Utils::Json.parse(meta) if meta
       end
 
+      # Reads the batch's meta (+created_at+, +description+, +chain+) once and keeps it.
+      #
       # @return [Hash] the batch's stored metadata, empty when it has none
       def meta
         @meta ||= Utils::Json.parse(kv.get("#{bid}.meta")&.value) || {}
       end
 
+      # Finds the enclosing batch from the id alone, with no lookup.
+      #
       # @return [String, nil] the enclosing batch's id for a nested batch, taken from its path
       def parent_id
         Cosmo::Batch.parent(bid)
       end
 
+      # The short name the web UI shows for the batch instead of its full path.
+      #
       # @return [String] the batch's own id: the last part of a nested batch's path
       def name
         bid.split(".").last
@@ -156,6 +180,8 @@ module Cosmo
         kv.direct_entries("#{bid}.*.meta", limit:).map { |key, value| self.class.new(key.delete_suffix(".meta"), value) }
       end
 
+      # Counts the child batches on the server; once the batch has finished, the count is kept.
+      #
       # @return [Integer] how many batches are nested in this one, counted without reading them
       def nested_count
         lasting(:nested_count) { kv.direct_count("#{bid}.*.meta") }
@@ -171,21 +197,29 @@ module Cosmo
         lasting(:chain) { links(names) }
       end
 
+      # The text the batch was created with, which tells batches apart in the web UI.
+      #
       # @return [String, nil] the description given to +Cosmo::Batch.new+
       def description
         meta[:description]
       end
 
+      # When the batch was created, in Unix seconds, from its meta.
+      #
       # @return [Integer, nil]
       def created_at
         meta[:created_at]
       end
 
+      # When the batch finished, read from the snapshot written once it was finalized.
+      #
       # @return [Integer, nil] Unix seconds when the batch finished, nil while open or for a batch finished before it was recorded
       def finished_at
         snapshot&.dig(:finished_at)
       end
 
+      # How long the batch took; nil while it is open or when either time is missing.
+      #
       # @return [Integer, nil] seconds from creation to finish
       def duration
         finished = finished_at
@@ -209,6 +243,8 @@ module Cosmo
         snapshot ? snapshot.merge(pending: 0) : live_stats
       end
 
+      # Reads the job class and options set with +Cosmo::Batch#on+ to run when +event+ fires.
+      #
       # @param event [Symbol] +:success+ or +:complete+
       # @return [Hash, nil] the callback registered for +event+
       def callback(event)
@@ -216,11 +252,15 @@ module Cosmo
         Utils::Json.parse(entry&.value)
       end
 
+      # Reads both callbacks, for the batch's page.
+      #
       # @return [Hash{Symbol => Hash, nil}] the +:success+ and +:complete+ callbacks
       def callbacks
         { success: callback(:success), complete: callback(:complete) }
       end
 
+      # Tells whether +event+'s callback has run, from the write-once marker the batch sets when it fires.
+      #
       # @param event [Symbol] +:success+ or +:complete+
       # @return [Boolean] whether the callback for +event+ has already fired
       def fired?(event)

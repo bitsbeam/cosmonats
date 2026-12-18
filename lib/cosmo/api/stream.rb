@@ -11,11 +11,16 @@ module Cosmo
 
       include Enumerable
 
+      # Lists every stream NATS holds, internal ones included, with one listing request.
+      #
       # @return [Array<Stream>] every stream, each answering #info from this one listing
       def self.all
         client.list_streams.map { new(_1.config.name, _1) }
       end
 
+      # Lists the streams Cosmo set up for jobs (metadata +_cosmo.type+ is +jobs+), leaving out +scheduled+ and
+      # +dead+.
+      #
       # @return [Array<Stream>] the job streams, each answering #info from this one listing
       def self.jobs
         client.list_streams.select { _1.config.metadata&.[](:"_cosmo.type") == "jobs" }
@@ -23,6 +28,8 @@ module Cosmo
               .map { new(_1.config.name, _1) }
       end
 
+      # The shared NATS client every stream reads through.
+      #
       # @return [Client]
       def self.client
         @client ||= Client.instance
@@ -30,6 +37,8 @@ module Cosmo
 
       attr_reader :name
 
+      # Wraps the stream named +name+; nothing is read from NATS until a method needs it.
+      #
       # @param name [String]
       # @param info [NATS::JetStream::API::StreamInfo, nil] the stream's info from a listing, kept instead of fetched
       def initialize(name, info = nil)
@@ -37,6 +46,8 @@ module Cosmo
         @info = info
       end
 
+      # Reads the stream's state (message counts, sequences) and config (subjects, metadata).
+      #
       # @return [Hash] the stream's +:state+ and +:config+ as JetStream reports them, from the listing the stream
       #   came from or else fetched fresh on every call
       def info
@@ -44,6 +55,8 @@ module Cosmo
         { state: info.state, config: info.config }
       end
 
+      # Counts the jobs in the stream; the +scheduled+ stream also holds cron templates, which are left out.
+      #
       # @return [Integer] the stream's messages, not counting cron schedule templates; 0 when NATS can't be read
       def total
         state, config = info.values_at(:state, :config)
@@ -57,11 +70,16 @@ module Cosmo
       end
       alias size total
 
+      # Counts the redelivered messages the stream's consumers report, which is how the web UI counts a stream's
+      # retries.
+      #
       # @return [Integer] redeliveries across the stream's consumers
       def retries
         consumers.sum { _1["num_redelivered"].to_i }
       end
 
+      # Lists the stream's consumers for its page in the web UI; an empty list when NATS can't be read.
+      #
       # @return [Array<Hash>] the stream's consumers as JetStream reports them, with their config and delivery state
       def consumers
         client.list_consumers(name)
@@ -101,6 +119,8 @@ module Cosmo
         self
       end
 
+      # Reads one page of the stream's jobs, by page number or by a cursor after the last job seen.
+      #
       # @param page [Integer, nil] 1-based page, counted in sequences from the first message (or the last, for +:desc+)
       #   where +:desc+ counts messages, so deleted ones leave no gaps
       # @param limit [Integer, nil] jobs per page, {LIMIT} when nil
@@ -116,12 +136,16 @@ module Cosmo
         order == :desc ? messages_desc(page, limit) : messages_asc(page, limit)
       end
 
+      # Counts the messages from +seq+ on, which places a sequence in the stream without reading a message.
+      #
       # @param seq [Integer]
       # @return [Integer] how many messages sit at or after +seq+, counted by the server however sparse the stream is
       def pending_from(seq)
         client.count_messages(name, ">", since: seq)
       end
 
+      # Tells which page a cursor-based read is on: the Jobs page divides this by the page size.
+      #
       # @param after [Integer] a cursor, the sequence of the last message already seen
       # @param total [Integer] the stream's messages, when already known
       # @return [Integer] how many messages sit at or below the cursor, so a page's place in the stream
@@ -147,6 +171,8 @@ module Cosmo
         low
       end
 
+      # Reads one job by its sequence, skipping cron templates so they can't be shown or retried as jobs.
+      #
       # @param seq [Integer]
       # @return [Job, nil] nil when the message is gone or is a cron schedule template
       def message(seq)
@@ -170,6 +196,8 @@ module Cosmo
         delete(seq)
       end
 
+      # Deletes the message at +seq+, to drop a job from the web UI or after {#retry} republished it.
+      #
       # @param seq [Integer]
       # @return [Hash] the JetStream API response
       def delete(seq)
@@ -183,11 +211,16 @@ module Cosmo
         client.pause_stream(name)
       end
 
+      # Clears the paused mark, so workers fetch from the stream again once their cached pause check expires.
+      #
       # @return [void]
       def unpause!
         client.unpause_stream(name)
       end
 
+      # Tells whether the stream carries the mark {#pause!} sets; workers check it, cached for a few seconds,
+      # before fetching.
+      #
       # @return [Boolean] false when the server doesn't answer in time
       def paused?
         info[:config].metadata&.[](:"_cosmo.paused") == "true"

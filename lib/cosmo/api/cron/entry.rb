@@ -38,6 +38,8 @@ module Cosmo
 
         attr_reader :class_name, :stream, :expression, :args, :timezone, :name, :file
 
+        # Builds a schedule entry, adding the seconds field to a 5-field +expression+.
+        #
         # @param class_name [String] Fully-qualified Ruby class name (e.g. "ReportJob")
         # @param stream     [String] Target job stream name (e.g. "default")
         # @param expression [String] NATS schedule expression (@daily, @every 5m, "0 0 9 * * 1-5", etc.)
@@ -100,11 +102,15 @@ module Cosmo
           headers
         end
 
+        # The class name in snake case, as every subject of the entry spells it.
+        #
         # @return [String] the underscored job class name used in subjects
         def job_name
           @job_name ||= Utils::String.underscore(@class_name)
         end
 
+        # The entry's settings and the three subjects it uses, as a Hash.
+        #
         # @return [Hash] the entry's attributes and subjects, without nil values
         def as_json
           {
@@ -130,6 +136,8 @@ module Cosmo
           ::Cosmo::Job::Data.new(@class_name, @args, options.merge(stream: @stream)).to_json
         end
 
+        # A short readable form for logs and the console.
+        #
         # @return [String]
         def to_s
           "#<Cosmo::API::Cron::Entry class=#{@class_name} expression=#{@expression} stream=#{@stream}>"

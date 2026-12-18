@@ -30,11 +30,17 @@ module Cosmo
           @registered = {}
         end
 
+        # Adds up the worker threads of every live process from the concurrency each key ends with, without
+        # reading an entry.
+        #
         # @return [Integer] the worker threads across every live process
         def threads
           keys.sum { _1.split(".").last.to_i }
         end
 
+        # Writes or refreshes the process's entry on each heartbeat, and removes its old entry when its key changed
+        # (a new kind or concurrency).
+        #
         # @param identity [String] a unique process id, e.g. +hostname-pid+
         # @param info [Hash] the process details shown in the Web UI
         # @return [void]
@@ -46,6 +52,8 @@ module Cosmo
           remove(stale) if stale && stale != key
         end
 
+        # Removes the process's entry on a graceful shutdown, so it leaves the list without waiting for the TTL.
+        #
         # @param identity [String]
         # @return [void]
         def unregister(identity)

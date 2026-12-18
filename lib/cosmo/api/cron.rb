@@ -21,11 +21,16 @@ module Cosmo
       # The stream that holds every cron template.
       STREAM = ::Cosmo::Job::StreamFilter::SCHEDULED.to_s
 
+      # The shared instance, used by the web UI and +cosmo --setup+.
+      #
       # @return [Cron]
       def self.instance
         @instance ||= new
       end
 
+      # Reads the deployed schedules from NATS, answering an empty list when they can't be read, so the Crons page
+      # still renders.
+      #
       # @return [Array<Hash>] every cron schedule currently deployed in NATS, sorted by stream, class and name
       def all
         schedules

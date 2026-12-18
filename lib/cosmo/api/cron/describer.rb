@@ -53,17 +53,24 @@ module Cosmo
           Spec.new("day-of-week", 0..7, WEEKDAYS, WEEKDAYS.each_with_index.to_h { |name, i| [name[0, 3].upcase, i] })
         ].freeze
 
+        # Describes +expression+ in plain English, the text the Crons page shows next to each schedule.
+        #
         # @param expression [String, nil] a cron expression or @-shortcut
         # @return [String] the description, or an empty string when the expression can't be parsed
         def self.call(expression)
           new(expression).call
         end
 
+        # Keeps the expression, trimmed, for {#call}.
+        #
         # @param expression [String, nil]
         def initialize(expression)
           @expression = expression.to_s.strip
         end
 
+        # Expands a calendar shortcut, then describes the +@every+, +@at+ or cron expression; any other +@+ form gets
+        # an empty string.
+        #
         # @return [String]
         def call
           text = MACROS.fetch(@expression.downcase, @expression)
