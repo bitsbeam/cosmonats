@@ -269,12 +269,12 @@ RSpec.describe Cosmo::Continuable do
         end)
 
         jid = ReminderJob.perform_async
-        wait_until(timeout: 5) { waiting?(jid) }
-        waited = { results: results.dup, busy: @worker.busy }
+        wait_until(timeout: 5) { waiting?(jid) && @worker.busy.zero? }
+        waited = results.dup
 
         wait_until(timeout: 10) { results.include?(:reminded) }
 
-        expect(waited).to eq(results: [:sent], busy: 0)
+        expect(waited).to eq([:sent])
         expect(results).to eq(%i[sent reminded])
         expect(waiting?(jid)).to be false
       end
