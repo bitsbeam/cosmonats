@@ -1,0 +1,47 @@
+module Cosmo
+  module Workflow : Job
+    NAME_FORMAT: Regexp
+
+    JOB_LIMIT: Integer
+
+    NODE_LIMIT: Integer
+
+    LABEL_LIMIT: Integer
+
+    FINAL: Array[Symbol]
+
+    def self.included: (Class base) -> void
+
+    def self.label: (Class klass, Array[untyped] args) -> ::String
+
+    def self.states: (Array[Hash[Symbol, untyped]] nodes) { (::String name) -> Symbol? } -> Hash[::String, Symbol]
+
+    def self.advance: (::String run) -> void
+
+    def self.ready: (Array[Hash[Symbol, untyped]] nodes, Hash[::String, Symbol] states) -> Array[Hash[Symbol, untyped]]
+
+    def self.started: (::String run, ::String name) -> Symbol?
+
+    def self.start: (::String run, Hash[Symbol, untyped] node) -> void
+
+    def self.enqueue: (Hash[Symbol, untyped] job, ::String jid) -> ::String?
+
+    module Starter
+      @workflow_runs: Array[Run]
+
+      def perform: (*untyped args) -> untyped
+    end
+
+    @workflow_runs: Array[Run]?
+
+    def workflow: (?key: (::String | ::Integer)?, ?description: ::String?) ?{ (Run run) -> void } -> Run
+
+    private
+
+    def record: [R < Run] (singleton(Run) klass, (::String | ::Integer)? key, ::String? description, ::String what) -> R
+
+    def start_runs: (Array[untyped] args) -> void
+
+    def batch_of_runs: () -> ::String
+  end
+end

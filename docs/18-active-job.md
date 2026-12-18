@@ -101,7 +101,7 @@ end
 | `retry:`  | `3`            | How many times Cosmonats retries the job at the NATS level before giving up |
 | `dead:`   | `true`         | Move the message to the dead-letter stream after retries are exhausted      |
 | `stream:` | _(queue_name)_ | Override the NATS stream regardless of `queue_as`                           |
-| `retry_in:` | _(backoff)_  | `->(count, exception) { seconds }`, see [Retry delay](14-error-handling.md#retry-delay) |
+| `retry_in:` | _(backoff)_  | `->(count, exception) { seconds }`, see [Retry delay](15-error-handling.md#retry-delay) |
 
 Options are inherited and can be overridden in subclasses:
 
@@ -158,7 +158,7 @@ worker: bundle exec cosmo -C config/cosmo.yml -c 5 jobs
 ## Continuations
 
 Rails 8.1's `ActiveJob::Continuable` works with this adapter. While the worker shuts down or is quiet, a continuable job
-stops at its next checkpoint and Rails enqueues it again with its progress. See [Continuations](11-continuations.md).
+stops at its next checkpoint and Rails enqueues it again with its progress. See [Continuations](12-continuations.md).
 
 ## Testing
 

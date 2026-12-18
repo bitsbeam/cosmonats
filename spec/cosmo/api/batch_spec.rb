@@ -220,7 +220,7 @@ RSpec.describe Cosmo::API::Batch do
     end
   end
 
-  describe "#chain" do
+  describe "#workflow" do
     before do
       stub_const("StatusFailingJob", Class.new do
         include Cosmo::Job
@@ -231,43 +231,46 @@ RSpec.describe Cosmo::API::Batch do
       end)
     end
 
-    it "returns nil for a batch that isn't a chain run" do
-      expect(described_class.new(Cosmo::Batch.new.bid).chain).to be_nil
+    it "returns nil for a batch that isn't a run" do
+      expect(described_class.new(Cosmo::Batch.new.bid).workflow).to be_nil
     end
 
-    it "gives each link of an open run its state, in the declared order" do
-      run = Cosmo::Batch.new(bid: "run", chain: %w[import totals deliver].map { { name: _1, jobs: [] } })
+    it "gives each node of an open run its state and the nodes it runs after, in the order the run added them" do
+      nodes = [{ name: "import", after: [], jobs: [] }, { name: "totals", after: ["import"], jobs: [] },
+               { name: "deliver", after: %w[import totals], jobs: [] }]
+      run = Cosmo::Batch.new(bid: "run", workflow: nodes)
       run.hold
       Cosmo::Batch.new(bid: "import", parent: run.bid).jobs { nil }
       Cosmo::Batch.new(bid: "totals", parent: run.bid)
 
-      links = described_class.new("run").chain
+      workflow = described_class.new("run").workflow
 
-      expect(links.map { [_1.name, _1.state] }).to eq([["import", :done], ["totals", :running], ["deliver", :waiting]])
-      expect(links.first.batch.bid).to eq("run.import")
+      expect(workflow.map { [_1.name, _1.after, _1.state] })
+        .to eq([["import", [], :done], ["totals", ["import"], :running], ["deliver", %w[import totals], :waiting]])
+      expect(workflow.first.batch.bid).to eq("run.import")
     end
 
-    it "reads a finished run's links once per process" do
-      run = Cosmo::Batch.new(bid: "run", chain: %w[import].map { { name: _1, jobs: [] } })
+    it "reads a finished run's nodes once per process, those that never started as skipped" do
+      run = Cosmo::Batch.new(bid: "run", workflow: [{ name: "import", after: [], jobs: [] }])
       run.hold
       run.release
       wait_until(timeout: 5) { described_class.new("run").ready? }
-      described_class.new("run").chain
+      described_class.new("run").workflow
       allow(Cosmo::Batch.kv).to receive(:direct_entries).and_call_original
 
-      expect(described_class.new("run").chain.map(&:state)).to eq(%i[skipped])
+      expect(described_class.new("run").workflow.map(&:state)).to eq(%i[skipped])
       expect(Cosmo::Batch.kv).not_to have_received(:direct_entries)
     end
 
-    it "marks a failed link, and the links after it as skipped once the run is over" do
-      run = Cosmo::Batch.new(bid: "run", chain: %w[import totals].map { { name: _1, jobs: [] } })
+    it "marks a failed node, the nodes after it as skipped, and leaves a node that doesn't depend on it waiting" do
+      nodes = [{ name: "import", after: [], jobs: [] }, { name: "totals", after: ["import"], jobs: [] },
+               { name: "deliver", after: ["totals"], jobs: [] }, { name: "audit", after: [], jobs: [] }]
+      run = Cosmo::Batch.new(bid: "run", workflow: nodes)
       run.hold
       Cosmo::Batch.new(bid: "import", parent: run.bid).jobs { StatusFailingJob.perform_async }
       wait_until(timeout: 5) { described_class.new("run.import").ready? }
-      run.release
-      wait_until(timeout: 5) { described_class.new("run").ready? }
 
-      expect(described_class.new("run").chain.map(&:state)).to eq(%i[failed skipped])
+      expect(described_class.new("run").workflow.map(&:state)).to eq(%i[failed skipped skipped waiting])
     end
   end
 

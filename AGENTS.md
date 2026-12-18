@@ -80,14 +80,20 @@ CLI → Engine → ThreadPool
   `API::Batch.finished` keeps, per Ruby process, what was read of finished batches (they no longer change). The Batches
   page lists batches without a parent; each batch has its own page (`/batches/info?bid=`): a breadcrumb from its path,
   its card, then its chain links or one page of its children (`API::Batch.page(parent:)`), each linking deeper.
-- **`Cosmo::Chain`** (`lib/cosmo/chain.rb`) — `include Cosmo::Chain`, next to `include Cosmo::Job`, gives a job `chain(*links, key:, description:)`,
-  returning a `Chain::Run` (`link`, `on`) that only records links as data: job class name, args and `set` options, at
-  most `LINK_LIMIT` jobs a link. `Chain::Starter` (prepended) starts the recorded chains once `perform` returns, inside
-  the job's `fan_out` batch (`<jid>`): each run `<jid>.<key>` is held, its meta `chain:` stores the links and jobs
-  (`API::Batch#chain` gives their states), and link batches `<run>.<link>` are created when they start, their jobs
-  getting fixed jids (the link's bid with `-` for `.`, then `-<n>`). `Chain::Advance`, each link batch's `:complete`
-  callback, reads the next link from the run's meta and starts it, or releases the run after the last link or a
-  failure. The recording job's code never runs again.
+- **`Cosmo::Workflow`** (`lib/cosmo/workflow.rb`) — `include Cosmo::Workflow`, next to `include Cosmo::Job`, gives a job `workflow(key:, description:) { |w| }`,
+  returning a `Workflow::Run` (`node(name, *jobs, after:)`, `on`) that only records nodes as data: name, `after` (names
+  of nodes added before it, so no cycles), and jobs (class name, args, `set` options), at most `JOB_LIMIT` jobs a node
+  and `NODE_LIMIT` nodes. `Workflow::Starter` (prepended) starts the recorded runs once `perform` returns, inside the
+  job's `fan_out` batch (`<jid>`): each run `<jid>.<key>` is held and its meta `workflow:` stores the nodes. Node
+  batches `<run>.<node>` are created when they start, their jobs getting fixed jids (the node's bid with `-` for `.`,
+  then `-<n>`). `Workflow.advance`, run at start and by `Workflow::Advance` (each node batch's `:complete` callback),
+  reads every node's state from the bucket's leader (`Workflow.states`: an unstarted node after a failed or skipped one
+  is skipped), starts the waiting nodes whose `after` are all done (a double start is harmless: fixed jids and msg ids),
+  and releases the run once every node is done, failed or skipped. `API::Batch#workflow` gives the nodes' states.
+- **`Cosmo::Chain`** (`lib/cosmo/chain.rb`) — `include Cosmo::Chain` includes `Workflow` and adds `chain(*links, key:,
+  description:)`, returning a `Chain::Run` (a `Workflow::Run` whose `link` adds a node after the previous one, named
+  after its first job's class unless given). A job can record chains and workflows together, keys shared. The
+  recording job's code never runs again.
 - **`Cosmo::Continuable`** (`lib/cosmo/continuable.rb`) — `include Cosmo::Continuable`, next to `include Cosmo::Job`, gives a job `step(name, start:)`
   (Rails 8.1's continuation API: `cursor`, `set!`, `advance!`, `checkpoint!`, `resumed?`). Progress (`completed`,
   `current` step and cursor, `failures`, `resumptions`) rides in the payload's `continuation`. A checkpoint `throw`s to
@@ -96,7 +102,7 @@ CLI → Engine → ThreadPool
   `<jid>-<stream seq>`, no client middleware) and acks. An error after progress resumes after `RESUME_DELAY` via the
   scheduled stream; one before is a failure, and `retry:` counts `failures` + deliveries. Past `resumptions:` (default
   `RESUMPTIONS`) it is given up on with `ResumeLimitError`; the dead payload keeps progress without counts. Can't be
-  combined with `Chain`. `Engine.stopping?` answers the ActiveJob adapter's `stopping?` for Rails' own continuations.
+  combined with `Workflow` or `Chain`. `Engine.stopping?` answers the ActiveJob adapter's `stopping?` for Rails' own continuations.
   Waits: `step(name, in:/at:)`, `await(name, timeout:)` (inside a step only) and `fan_out` inside a step (batch
   `<fan_out id>-<step>`, waited for after the step) `throw` with `Continuation#wait` set (`token` = the job's wait
   count, plus `until`, `signal` or `batch`); `Job::Processor#park` stores the job (class, args, options, state) in the
@@ -136,7 +142,7 @@ CLI → Engine → ThreadPool
   CAS, auto-expired by `Nats-TTL`.
 - **`Cosmo::ActiveJobAdapter`** (`lib/cosmo/active_job/`) — `config.active_job.queue_adapter = :cosmonats`; the
   ActiveJob queue name maps to a Cosmo stream. Wired up automatically inside Rails by `Cosmo::Railtie`. See
-  `docs/17-active-job.md`.
+  `docs/18-active-job.md`.
 - **Server middleware** (`Config#server_middleware`, `lib/cosmo/middleware/`) — a `Middleware::Chain`, registered via
   `Cosmo.configure { |config| config.server_middleware { |chain| ... } }`, that `Job::Processor#process` invokes as
   `call(job, data, message)` around `perform_job` (`job` is nil when the worker can't load the class, which
@@ -309,7 +315,7 @@ docker compose up nats
 | API base classes (KV bucket, counter, TTL'd registry) | `lib/cosmo/api/{kv,counter,registry}.rb` |
 | Dashboard stats built on them (`API::Stats.summary`) | `lib/cosmo/api/stats.rb` + `lib/cosmo/api/stats/` |
 | Batch grouping + callbacks | `lib/cosmo/batch.rb` + `lib/cosmo/api/batch.rb` |
-| Chains of batches | `lib/cosmo/chain.rb` + `lib/cosmo/chain/` |
+| Workflows and chains of batches | `lib/cosmo/workflow.rb` + `lib/cosmo/workflow/`, `lib/cosmo/chain.rb` + `lib/cosmo/chain/` |
 | Continuable jobs (steps, cursors) | `lib/cosmo/continuable.rb` + `lib/cosmo/continuable/` |
 | Cron schedules (NATS 2.14) | `lib/cosmo/api/cron.rb` + `lib/cosmo/api/cron/entry.rb` |
 | Concurrency limiter | `lib/cosmo/job/limit.rb` |

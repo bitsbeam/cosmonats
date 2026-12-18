@@ -111,7 +111,7 @@ A symbol or a time comes back as a string.
 ## When a job stops
 
 A job stops only at a checkpoint, and only while its worker is shutting down or quiet (`TSTP` or `USR1`, see
-[CLI](19-cli.md)). The checkpoints are:
+[CLI](20-cli.md)). The checkpoints are:
 
 - before each step except the first,
 - `set!`, `advance!` and `checkpoint!`.
@@ -398,10 +398,10 @@ Cosmo.configure do |config|
 end
 ```
 
-The same holds for jobs in a chain, as each link is a batch.
+The same holds for jobs in a chain or a workflow, as each link or node is a batch.
 
-A job can't include both `Cosmo::Chain` and `Cosmo::Continuable`. A chain runs many jobs one after another; a
-continuation is one job that stops and resumes.
+A job can't include `Cosmo::Continuable` together with `Cosmo::Chain` or `Cosmo::Workflow`. A chain or a workflow
+runs many jobs; a continuation is one job that stops and resumes.
 
 ## Dead jobs
 

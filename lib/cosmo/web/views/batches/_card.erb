@@ -6,7 +6,7 @@
 <% done = total - stats[:pending].to_i -%>
 <% status, tone = if !b.ready? then ['open', 'var(--acc)'] elsif failed.positive? then ['complete with failures', 'var(--warn)'] else ['success', 'var(--ok)'] end -%>
 <% callbacks = b.callbacks.compact -%>
-<% links = b.chain -%>
+<% nodes = b.workflow -%>
 <% count = nested(b) -%>
 <section class="card batch<%= ' batch-head' if @head %>">
   <div class="batch-top">
@@ -16,7 +16,7 @@
         started <%= b.created_at ? "#{elapsed(b.created_at)} ago" : '—' %><% if b.duration -%> · took <%= duration(b.duration * 1000) %><% end -%>
       </div>
       <% if b.description -%><div class="batch-desc"><%= description_html(b.description) %></div><% end -%>
-      <% if links -%><span class="steps"><% shown = @head ? links : steps(links) -%><% shown.each do |l| -%><span style="--tone:<%= link_status(l.state).last %>"><%= h(l.name) %></span><% end -%><% if links.size > shown.size -%><span class="more">+<%= links.size - shown.size %></span><% end -%></span><% end -%>
+      <% if nodes -%><%= render('batches/_steps', { nodes:, head: @head }) %><% end -%>
     </div>
     <span class="pill" style="--tone:<%= tone %>"><%= status %></span>
   </div>

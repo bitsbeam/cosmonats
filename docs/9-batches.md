@@ -143,8 +143,8 @@ end
 - In a job that isn't in any batch, `fan_out` creates a batch of its own. It returns that batch, so you can add
   callbacks with `on`.
 
-To run groups of jobs one after another, where each group waits for everything the group before it fanned out, see
-[Chains](10-chains.md).
+To run groups of jobs in a set order, where each group waits for everything the groups before it fanned out, see
+[Workflows](10-workflows.md), or [Chains](11-chains.md) for groups in a line.
 
 ## Notes
 
@@ -152,4 +152,4 @@ To run groups of jobs one after another, where each group waits for everything t
   default. Set it in `Cosmo.configure`.
 - The web UI's **Batches** page lists open and finished batches live, with their pending, succeeded and failed counts.
 - Only `Cosmo::Job` jobs can join a batch. Jobs sent through the ActiveJob adapter can't yet (see
-  [Active Job](17-active-job.md)).
+  [Active Job](18-active-job.md)).

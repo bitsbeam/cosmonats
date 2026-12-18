@@ -20,12 +20,12 @@ RSpec.describe Cosmo::Chain::Run do
     it "takes a link's name and keeps the options given with set" do
       run.link(:import, ImportOrdersJob.set(stream: :imports, jid: "ignored"), 1)
 
-      expect(run.links).to eq([{ name: "import", jobs: [{ class: "ImportOrdersJob", args: [1], options: { stream: :imports } }] }])
+      expect(run.links).to eq([{ name: "import", after: [], jobs: [{ class: "ImportOrdersJob", args: [1], options: { stream: :imports } }] }])
     end
 
     it "rejects a link without jobs, with too many, or with a class that isn't a job" do
       expect { run.link(:empty) }.to raise_error(Cosmo::ArgumentError, /needs a job/)
-      expect { run.link(*Array.new(Cosmo::Chain::LINK_LIMIT + 1) { [ImportOrdersJob, _1] }) }.to raise_error(Cosmo::ArgumentError, /at most/)
+      expect { run.link(*Array.new(Cosmo::Workflow::JOB_LIMIT + 1) { [ImportOrdersJob, _1] }) }.to raise_error(Cosmo::ArgumentError, /at most/)
       expect { run.link(String, 1) }.to raise_error(Cosmo::ArgumentError, /not a Cosmo::Job/)
     end
 

@@ -19,7 +19,7 @@ module Cosmo
           ok render("batches/index", { query: query }, layout: true)
         end
 
-        # Renders a batch's own page: the batch, and the batches nested in it or its chain links.
+        # Renders a batch's own page: the batch, and the batches nested in it or its workflow nodes.
         #
         # @return [Array] the Rack response
         def info
@@ -38,9 +38,9 @@ module Cosmo
           return not_found if params.key?("bid") && !bid
 
           batch = API::Batch.new(bid) if bid
-          links = batch&.chain
-          page = API::Batch.page(before: cursor("before"), after: cursor("after"), limit: limit(API::Batch::LIMIT), parent: bid) unless links
-          ok render("batches/_table", { batch:, links:, page:, view:, query:, cursor: { before: cursor("before"), after: cursor("after") }.compact })
+          nodes = batch&.workflow
+          page = API::Batch.page(before: cursor("before"), after: cursor("after"), limit: limit(API::Batch::LIMIT), parent: bid) unless nodes
+          ok render("batches/_table", { batch:, nodes:, page:, view:, query:, cursor: { before: cursor("before"), after: cursor("after") }.compact })
         end
 
         private

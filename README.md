@@ -75,6 +75,7 @@ https://github.com/user-attachments/assets/eb10e8e3-dd3a-40f9-8224-53f4055df987
 - **Advanced usage** — [Cron](https://cosmonats.bitsbeam.com/docs/cron) ·
   [Priority queues and lanes](https://cosmonats.bitsbeam.com/docs/priority-queues-and-lanes) ·
   [Batches](https://cosmonats.bitsbeam.com/docs/batches) ·
+  [Workflows](https://cosmonats.bitsbeam.com/docs/workflows) ·
   [Chains](https://cosmonats.bitsbeam.com/docs/chains) ·
   [Continuations](https://cosmonats.bitsbeam.com/docs/continuations) ·
   [Concurrency limiting](https://cosmonats.bitsbeam.com/docs/concurrency-limiting) ·

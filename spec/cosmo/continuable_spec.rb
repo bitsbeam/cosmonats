@@ -30,7 +30,7 @@ RSpec.describe Cosmo::Continuable do
         include Cosmo::Chain
       end
 
-      expect { klass.include(described_class) }.to raise_error(Cosmo::ArgumentError, /both Cosmo::Chain and Cosmo::Continuable/)
+      expect { klass.include(described_class) }.to raise_error(Cosmo::ArgumentError, /both Cosmo::Workflow and Cosmo::Continuable/)
     end
   end
 

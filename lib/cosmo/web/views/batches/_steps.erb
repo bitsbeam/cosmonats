@@ -1,0 +1,2 @@
+<% shown = @head ? @nodes : steps(@nodes) -%>
+<span class="steps"><% levels(shown).each do |level| -%><span class="lvl"><% level.each do |n| -%><b style="--tone:<%= link_status(n.state).last %>"><%= h(n.name) %></b><% end -%></span><% end -%><% if @nodes.size > shown.size -%><span class="more">+<%= @nodes.size - shown.size %></span><% end -%></span>

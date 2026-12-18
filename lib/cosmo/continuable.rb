@@ -60,9 +60,9 @@ module Cosmo
     #
     # @param base [Class] the job class
     # @return [void]
-    # @raise [ArgumentError] when the class records chains
+    # @raise [ArgumentError] when the class records workflows or chains
     def self.included(base)
-      raise ArgumentError, "#{base} can't include both Cosmo::Chain and Cosmo::Continuable" if base < Chain::Starter
+      raise ArgumentError, "#{base} can't include both Cosmo::Workflow and Cosmo::Continuable" if base < Workflow::Starter
 
       base.prepend(Runner)
     end
