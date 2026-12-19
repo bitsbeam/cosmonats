@@ -48,12 +48,6 @@ module Cosmo
 
         def pages: (::Integer page, ::Integer total_pages, ?window: ::Integer) -> ::Array[::Integer | :gap]
 
-        def current_page?: (::String path) -> bool
-
-        def path_prefix?: (*::String values) -> bool
-
-        def referrer?: (::String path) -> bool
-
         private
 
         def pagination_fill_gap: (::Array[::Integer | :gap] result, ::Integer? previous, ::Integer page) -> void

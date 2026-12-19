@@ -238,37 +238,6 @@ module Cosmo
           end
         end
 
-        # Tells whether the request is for exactly this route, mount prefix left out; an empty path counts as "/".
-        #
-        # @param path [String] a mount-relative route
-        # @return [Boolean] whether the request is for exactly this route
-        def current_page?(path)
-          request_path = @request.path_info
-          request_path = "/" if request_path.empty?
-          request_path == path
-        end
-
-        # Tells whether the request falls under any of these routes, mount prefix left out.
-        #
-        # @param values [Array<String>] mount-relative route prefixes
-        # @return [Boolean] whether the request path starts with any of them
-        def path_prefix?(*values)
-          values.any? { |v| @request.path_info.start_with?(v) }
-        end
-
-        # Tells whether the request came from this route, comparing the referrer's path without the mount prefix.
-        #
-        # @param path [String] a mount-relative route
-        # @return [Boolean] whether the request's referrer is this route
-        def referrer?(path)
-          referrer_uri  = URI(@request.referrer)
-          referrer_path = referrer_uri.path
-          script_name   = @request.script_name
-          referrer_path = referrer_path.delete_prefix(script_name) if script_name && !script_name.empty?
-          referrer_path = "/" if referrer_path.empty?
-          referrer_path == path
-        end
-
         private
 
         def pagination_fill_gap(result, previous, page)
