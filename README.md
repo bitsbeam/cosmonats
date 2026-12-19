@@ -67,6 +67,7 @@ https://github.com/user-attachments/assets/eb10e8e3-dd3a-40f9-8224-53f4055df987
 ## 📖 [Documentation](https://cosmonats.bitsbeam.com/docs/introduction)
 
 - **Getting started** — [Introduction](https://cosmonats.bitsbeam.com/docs/introduction) ·
+  [Comparison](https://cosmonats.bitsbeam.com/docs/comparison) ·
   [Installation](https://cosmonats.bitsbeam.com/docs/installation) ·
   [Quick start](https://cosmonats.bitsbeam.com/docs/quick-start)
 - **Core concepts** — [Jobs](https://cosmonats.bitsbeam.com/docs/jobs) ·
