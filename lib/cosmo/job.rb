@@ -79,13 +79,6 @@ module Cosmo
       end
       alias cosmo_options options
 
-      # Tells whether only a limited number of this class's jobs may run at once.
-      #
-      # @return [Boolean] whether +limit[:concurrency]+ is configured
-      def limits_concurrency?
-        !!concurrency_options
-      end
-
       # Returns the +retry_in+ Proc/lambda (taking +(count, exception)+) configured for this job class, or
       # +nil+ when unset. Overridable by wrapper job classes (e.g. the ActiveJob executor) that need to
       # resolve it from something other than +self+.

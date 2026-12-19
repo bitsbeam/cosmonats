@@ -12,8 +12,6 @@ module Cosmo
 
       def concurrency_key: (Array[untyped] args) -> ::String?
 
-      def limits_concurrency?: () -> bool
-
       def retry_in: (?Hash[Symbol, untyped]? data) -> Proc?
 
       def perform: (*untyped args, ?async: bool, **untyped options) -> (::String | nil)

@@ -17,8 +17,6 @@ module Cosmo
 
       def ok: (?::String body) -> Web::response
 
-      def no_content: () -> Web::response
-
       def not_found: () -> Web::response
 
       def url_for: (::String path, ?::Hash[untyped, untyped]? params) -> ::String

@@ -56,13 +56,6 @@ module Cosmo
         respond_with 200, body:, headers:
       end
 
-      # Answers 204 with an empty body, which htmx takes as nothing to swap.
-      #
-      # @return [Array] the Rack response
-      def no_content
-        respond_with 204, body: ""
-      end
-
       # Answers 404 with a small HTML notice that fits where a page or panel would go.
       #
       # @return [Array] the Rack response
